@@ -24,6 +24,8 @@ scripts/geo.py           Shapely : pays allégés, pays d'un circuit, résolutio
 scripts/courses.py       progression du championnat (replay) + positions tour par tour
 scripts/attente.py       une course attend-elle un résultat ? (passages horaires du robot)
 scripts/donnees.py       orchestre tout → src/donnees/ (index, circuits, pays, saisons/, courses/)
+scripts/pages.mjs        après le build du site : une page par saison et par circuit (titre, texte, aperçu de partage), sitemap, robots
+scripts/images.mjs       images de partage 1200 × 630 (SVG → PNG)
 scripts/verifier.mjs     contrôles de cohérence · scripts/artifact.mjs adapte le build au format Artifact
 
 src/config/textes.<langue>.json  TOUS les textes de l'interface (t("cle"), data-t="cle" dans le HTML)
@@ -35,6 +37,7 @@ src/donnees.js         lecture des JSON + sélecteurs (mancheDuCircuit, mancheDe
 src/globe/             scene.js (globe, caméra, vol()) · pays.js (hexagones, survol) · marqueurs.js (marqueurs, étiquettes, arcs)
 src/ui/                entete · panneau · fiche · piste (tracé animé) · graphique-course · replay · decor (ciel, intro, annoncer())
 src/lib/               i18n.js (t, traduirePage, dateCourte, nombre via Intl) · format.js (esc, pad, decompte, rejouer)
+                       adresse.js (barre d'adresse et titre de la page ↔ écran affiché)
                        analytics.js (Google Analytics après consentement, site seulement, id dans reglages.json → analytics.idMesure)
                        constantes.js (couleurEq, CONTINENTS, reglages, reduit, mobile, chaqueSeconde)
 src/styles/            tokens.css (couleurs, polices de l'interface) + un .css par zone
@@ -51,7 +54,7 @@ src/styles/            tokens.css (couleurs, polices de l'interface) + un .css p
 5. Calculs lourds au build (`scripts/`), pas dans le navigateur.
 6. Un fichier = une responsabilité, ~250 lignes max. Noms en français. Commentaires = le *pourquoi*.
 7. Avant de livrer : `npm run lint` et `npm run build:artifact` (qui lance `verifier`) sans erreur.
-8. Nouvelle dépendance : seulement si elle remplace du code maison ou est un standard (justifiée ici). Actuelles : globe.gl (3D), vite + vite-plugin-singlefile (build), eslint (contrôle JS), shapely (géométrie Python), ruff (contrôle Python).
+8. Nouvelle dépendance : seulement si elle remplace du code maison ou est un standard (justifiée ici). Actuelles : globe.gl (3D), vite + vite-plugin-singlefile (build), eslint (contrôle JS), shapely (géométrie Python), ruff (contrôle Python), @resvg/resvg-js + police Titillium Web en paquet npm (images de partage, au build seulement).
 
 ## Ajouter une langue
 
@@ -77,7 +80,7 @@ src/styles/            tokens.css (couleurs, polices de l'interface) + un .css p
 - Le calendrier vient de l'API, jamais de la mémoire. Nouveau circuit → `data/circuits_meta.json` ; nouveau nom de GP → `data/i18n/fr.json` (le build liste les noms non traduits).
 - Sprints (2021+) : `sprint` = `{podium}` sur la manche (vide tant que le sprint n'est pas couru), `null` hors week-end sprint. Les points des sprints sont déjà dans les classements Jolpica.
 - Graphique tour par tour : 2023+ (OpenF1). OpenF1 garde des courses annulées sans données ; 404 = « aucune donnée ».
-- Un circuit peut accueillir deux manches dans une saison (2020) : `cle` = `annee-round`. Liens directs : `#2024`, `#monaco`, `#2024-monaco`, `#2024-replay`, `#2024-replay-5-12` (manches 5 à 12).
+- Un circuit peut accueillir deux manches dans une saison (2020) : `cle` = `annee-round`. Adresses : `/2024/`, `/circuits/monaco/`, `/2024/#monaco`, `/2024/#replay-5-12` (formats et anciens liens `#…` : `src/lib/adresse.js`).
 - Étiquettes : seulement face caméra (`majEtiquettes`, minuterie, car les vols ne passent pas par les contrôles).
 - Replay : on peut arriver à n'importe quelle étape (frise, flèches, lien) ; tout calcul de `etape()` part donc de `progression[index - 1]`, jamais de la dernière étape affichée.
 - Nouvelle saison : ignorée tant que l'API n'a aucune course (début janvier), sinon le site se bloque sur l'intro.

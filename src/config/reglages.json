@@ -1,6 +1,9 @@
 {
   "_note": "Réglages de la page (durées en ms, altitudes de caméra en rayons terrestres). Aucun de ces nombres n'est écrit dans le code.",
   "langue": "fr",
+  "site": {
+    "adresse": "https://f1atlas.nassimmanseur.fr"
+  },
   "analytics": {
     "idMesure": "G-9GZ1Z0B620"
   },

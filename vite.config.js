@@ -8,7 +8,8 @@ const chemin = f => fileURLToPath(new URL(f, import.meta.url));
 export default defineConfig(({ mode }) => {
   const artifact = mode === "artifact";
   return {
-    base: "./",
+    base: artifact ? "./" : "/",   // site : pages dans des sous-dossiers (/2024/, /circuits/monaco/)
+    publicDir: artifact ? false : "public",
     resolve: {
       alias: { "@chargement": chemin(artifact ? "./src/donnees/chargement-embarque.js" : "./src/donnees/chargement-a-la-demande.js") },
     },

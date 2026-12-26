@@ -47,3 +47,6 @@ body.fiche-ouverte #scene { transform: translateX(-210px); }
 .consentement button { padding: 6px 12px; border-radius: 3px; font-size: 12px; font-weight: 700; border: 1px solid var(--trait); }
 .consentement .accepter { background: var(--rouge); border-color: var(--rouge); color: #fff; }
 @media (max-width: 820px) { .consentement { left: 12px; right: 12px; bottom: auto; top: 96px; max-width: none; } }
+
+/* Texte de chaque page (scripts/pages.mjs) : pour les moteurs de recherche et les lecteurs d'écran ; le globe montre la même chose */
+.texte-page { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

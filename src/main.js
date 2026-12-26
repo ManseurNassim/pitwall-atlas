@@ -9,7 +9,8 @@ import "./styles/fiche.css";
 import "./styles/replay.css";
 
 import { traduirePage } from "./lib/i18n.js";
-import { etat, changerSaison, choisirContinent, lancerReplay, lireHash, ouvrirCircuit } from "./etat.js";
+import { lireAdresse } from "./lib/adresse.js";
+import { etat, changerSaison, choisirContinent, lancerReplay, ouvrirCircuit } from "./etat.js";
 import { ANNEES, SAISON_EN_COURS, mancheDuCircuit } from "./donnees.js";
 import { placerDepart, volArrivee } from "./globe/scene.js";
 import { poserPays } from "./globe/pays.js";
@@ -22,7 +23,7 @@ import "./ui/replay.js";
 import "./lib/analytics.js";
 
 traduirePage();   // textes fixes du HTML (data-t)
-const { annee, circuit, replay } = lireHash();
+const { annee, circuit, replay } = lireAdresse();
 await changerSaison(ANNEES.includes(annee) ? annee : SAISON_EN_COURS, { premiere: true });
 placerDepart();
 setTimeout(poserPays, 60);   // laisse la page s'afficher avant le calcul des hexagones

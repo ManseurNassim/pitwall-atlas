@@ -9,7 +9,8 @@
    - "survolManches" (manches[], oui, { defiler }) mise en évidence de manches (liste + marqueurs)
    - "vueGlobale" ()                        retour à la vue d'ensemble
    - "replay"   ("debut" | "periode" | "etape" | "pause" | "fin" | "arret")  replay de saison (étape courante : etat.replay.index) */
-import { chargerSaison, mancheDuCircuit, SAISON_EN_COURS } from "./donnees.js";
+import { chargerSaison, mancheDuCircuit } from "./donnees.js";
+import { ecrireAdresse } from "./lib/adresse.js";
 import { CONTINENTS, reglages } from "./lib/constantes.js";
 
 export const etat = {
@@ -39,7 +40,7 @@ export async function changerSaison(annee, { premiere = false } = {}) {
   // Si la fiche d'un circuit était ouverte et que ce circuit existe aussi cette saison, on y reste
   const meme = ouvert && mancheDuCircuit(S, ouvert.id);
   emettre("saison", { premiere, rouvre: !!meme });
-  majHash();
+  majAdresse();
   if (meme) setTimeout(() => ouvrirCircuit(meme), 350);
 }
 
@@ -53,14 +54,14 @@ export function ouvrirCircuit(manche) {
   }
   etat.circuitActif = manche;
   emettre("circuit", manche, {});
-  majHash();
+  majAdresse();
 }
 
 export function fermerCircuit({ revenir = true } = {}) {
   if (!etat.circuitActif) return;
   etat.circuitActif = null;
   emettre("circuit", null, { revenir });
-  majHash();
+  majAdresse();
 }
 
 /** Manche précédente / suivante du calendrier (flèches du clavier). */
@@ -113,7 +114,7 @@ export function lancerReplay(periode = {}) {
   emettre("continent");
   etat.replay = { index: Math.min(de, a) - 1, de: Math.min(de, a), a: Math.max(de, a), pause: false, fini: false };
   emettre("replay", "debut");
-  majHash();
+  majAdresse();
   avancerReplay();
 }
 
@@ -125,7 +126,7 @@ export function allerEtape(index) {
   if (i < r.de || i > r.a) {
     Object.assign(r, { de: Math.min(r.de, i), a: Math.max(r.a, i) });
     emettre("replay", "periode");
-    majHash();
+    majAdresse();
   }
   r.fini = false;
   r.index = i - 1;
@@ -138,7 +139,7 @@ export function choisirPeriode(de, a) {
   if (!r) return;
   Object.assign(r, { de, a, index: de - 1, pause: false, fini: false });
   emettre("replay", "periode");
-  majHash();
+  majAdresse();
   avancerReplay();
 }
 
@@ -176,24 +177,14 @@ export function arreterReplay() {
   clearTimeout(minuterieReplay);
   etat.replay = null;
   emettre("replay", "arret");
-  majHash();
+  majAdresse();
 }
 
-/* ---------- Lien direct : #2024, #monaco, #2024-monaco, #2024-replay, #2024-replay-5-12 (manches 5 à 12) ---------- */
-
-export function lireHash() {
-  const r = location.hash.match(/^#(\d{4})-replay(?:-(\d+)-(\d+))?$/);
-  if (r) return { annee: r[1], replay: { de: Number(r[2]), a: Number(r[3]) } };
-  const [, annee, circuit] = location.hash.slice(1).match(/^(\d{4})?-?([a-z_]+)?$/) || [];
-  return { annee, circuit };
-}
-
-function majHash() {
-  const parts = [], r = etat.replay, P = etat.saison.progression;
-  if (r) {   // année toujours écrite : le lien reste juste la saison suivante
-    parts.push(etat.saison.annee, "replay");
-    if (r.de > 0 || r.a < P.length - 1) parts.push(P[r.de].round, P[r.a].round);
-  } else if (etat.saison.annee !== SAISON_EN_COURS) parts.push(etat.saison.annee);
-  if (etat.circuitActif) parts.push(etat.circuitActif.id);
-  try { history.replaceState(null, "", parts.length ? "#" + parts.join("-") : location.pathname + location.search); } catch { /* bac à sable */ }
+/** Barre d'adresse et titre de la page (formats : lib/adresse.js). */
+function majAdresse() {
+  const r = etat.replay, P = etat.saison.progression;
+  ecrireAdresse({
+    annee: etat.saison.annee, circuit: etat.circuitActif?.id,
+    replay: r && (r.de > 0 || r.a < P.length - 1 ? { de: P[r.de].round, a: P[r.a].round } : {}),
+  });
 }

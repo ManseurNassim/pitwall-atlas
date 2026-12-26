@@ -6,6 +6,38 @@
     "saison": "Saison",
     "sousLogo": "Saison {annee} · {n} Grand Prix"
   },
+  "pages": {
+    "nomSite": "F1 Atlas",
+    "accueil": {
+      "titre": "F1 Atlas : la Formule 1 sur un globe 3D",
+      "h1": "F1 Atlas : la Formule 1 sur un globe 3D",
+      "description": "Explore les saisons de Formule 1 sur un globe 3D : circuits, résultats, classement, palmarès depuis 1950 et replay du championnat course par course."
+    },
+    "saison": {
+      "titre": "Saison F1 {annee} : classement, résultats et replay | F1 Atlas",
+      "h1": "Saison {annee} de Formule 1",
+      "description": "{annee} en Formule 1 : {tete}. Résultats des {n} Grands Prix, classements pilotes et écuries, et replay du championnat sur un globe 3D.",
+      "champion": "{nom} champion du monde avec {pts} points",
+      "leader": "{nom} en tête avec {pts} points",
+      "aVenir": "le calendrier complet",
+      "pilotes": "Classement des pilotes",
+      "equipes": "Classement des écuries",
+      "calendrier": "Calendrier et vainqueurs",
+      "vainqueur": "vainqueur : {nom}",
+      "image": "Saison {annee}"
+    },
+    "circuit": {
+      "titre": "{nom} : palmarès, tracé et records du {gp} | F1 Atlas",
+      "h1": "{nom} ({gp})",
+      "description": "{nom}, {km} km et {virages} virages : tracé animé, vainqueurs depuis {premiere}, records et résultat de la dernière course.",
+      "descriptionNouveau": "{nom}, {km} km et {virages} virages : tracé animé et fiche du circuit.",
+      "fiche": "{ville}, {pays}. {km} km, {tours} tours, {virages} virages.",
+      "palmares": "Palmarès",
+      "roi": "{nom} : {v} victoires"
+    },
+    "saisons": "Toutes les saisons",
+    "circuits": "Tous les circuits"
+  },
   "intro": { "saison": "Saison", "depart": "<b>Lights out</b> and away we go" },
   "onglets": { "calendrier": "Calendrier", "pilotes": "Pilotes", "equipes": "Équipes" },
   "entete": {

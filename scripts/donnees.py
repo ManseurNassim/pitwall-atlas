@@ -117,6 +117,8 @@ def main():
     for c in circuits.values():
         p = pays_du_point(pays, c["lat"], c["lng"])
         c["continent"], c["paysNE"] = p["continent"], p["nom"]
+        # Dernière saison où il est au calendrier : celle qu'ouvre son adresse /circuits/<nom>/
+        c["derniere"] = max(a for a, s in saisons.items() if any(r["id"] == c["id"] for r in s["courses"]))
     hotes = {c["paysNE"] for c in circuits.values()}
 
     ecrire_json(SORTIE / "circuits.json", circuits)
