@@ -1,5 +1,5 @@
 # Mise à jour automatique des données, sans intervention :
-# toutes les 3 heures, télécharge les derniers résultats F1 (courses et sprints), régénère les données,
+# toutes les 3 heures (et toutes les heures quand une course attend son résultat), télécharge les derniers résultats F1 (courses et sprints), régénère les données,
 # vérifie que tout passe (lint + build), puis recommite les données SEULEMENT si quelque chose a changé.
 # Un passage sans nouveauté dure 1 à 2 minutes et ne publie rien. GitHub décale souvent les tâches
 # planifiées de plusieurs heures : un passage fréquent garantit un site à jour le soir même du GP.
@@ -11,6 +11,7 @@ name: Mise à jour automatique
 
 on:
   schedule:
+    - cron: "53 * * * *"       # toutes les heures, seulement si une course récente attend un résultat (scripts/attente.py)
     - cron: "23 */3 * * *"     # toutes les 3 h (minute 23 : les heures pleines sont les plus engorgées chez GitHub)
   workflow_dispatch:
 
@@ -32,16 +33,26 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install -r requirements.txt
+
+      # Passage horaire : s'arrête ici, sans solliciter les API, si aucune course n'attend de résultat
+      - name: Une course attend-elle un résultat ?
+        id: attente
+        if: github.event.schedule == '53 * * * *'
+        run: python scripts/attente.py
+
+      - if: steps.attente.outputs.continuer != 'non'
+        run: python -m pip install -r requirements.txt
 
       # Cache OpenF1 (56 Mo, non versionné) conservé d'un passage à l'autre : seules les nouvelles courses sont téléchargées
       - uses: actions/cache@v4
+        if: steps.attente.outputs.continuer != 'non'
         with:
           path: data/openf1
           key: openf1-${{ github.run_id }}
           restore-keys: openf1-
 
       - name: Données F1 (API Jolpica + OpenF1)
+        if: steps.attente.outputs.continuer != 'non'
         run: |
           python scripts/fetch_api.py
           python scripts/fetch_openf1.py
@@ -49,20 +60,32 @@ jobs:
 
       # Contrôles AVANT d'enregistrer : des données cassées ne doivent jamais arriver sur le site
       - uses: actions/setup-node@v4
+        if: steps.attente.outputs.continuer != 'non'
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build       # lance aussi « npm run verifier »
+      - if: steps.attente.outputs.continuer != 'non'
+        run: npm ci
+      - if: steps.attente.outputs.continuer != 'non'
+        run: npm run lint
+      - if: steps.attente.outputs.continuer != 'non'
+        run: npm run build       # lance aussi « npm run verifier »
 
+      # GitHub arrête les tâches planifiées d'un dépôt public après 60 jours sans activité, or l'intersaison dure
+      # plus longtemps : sans rien de neuf depuis 30 jours, un commit vide garde le robot actif jusqu'à la reprise.
       - name: Enregistrer les nouvelles données (déclenche Vercel)
+        if: steps.attente.outputs.continuer != 'non'
         run: |
           git config user.name "f1-atlas-bot"
           git config user.email "f1-atlas-bot@users.noreply.github.com"
           git add data/api src/donnees
           if git diff --cached --quiet; then
-            echo "Aucune nouvelle course : rien à enregistrer, Vercel ne republie pas."
+            if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $((30 * 86400)) ]; then
+              git commit --allow-empty -m "Intersaison : le robot reste actif"
+              git push
+            else
+              echo "Aucune nouvelle course : rien à enregistrer, Vercel ne republie pas."
+            fi
           else
             git commit -m "Résultats F1 au $(date -u +%F)"
             git push
