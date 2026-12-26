@@ -62,7 +62,18 @@
     <div class="replay-piste"></div>
     <div class="replay-carte" id="replay-carte"></div>
     <div class="replay-barres"></div>
-    <div class="replay-frise" aria-hidden="true"></div>
+    <div class="replay-nav">
+      <button class="precedent" data-t-aria="replay.precedente">‹</button>
+      <div class="replay-curseur">
+        <div class="replay-frise" aria-hidden="true"></div>
+        <input type="range" min="0" step="1" data-t-aria="replay.choisir">
+      </div>
+      <button class="suivant" data-t-aria="replay.suivante">›</button>
+    </div>
+    <div class="replay-periode">
+      <label><span data-t="replay.de"></span> <select class="de"></select></label>
+      <label><span data-t="replay.a"></span> <select class="a"></select></label>
+    </div>
   </section>
 
   <script type="module" src="/src/main.js"></script>

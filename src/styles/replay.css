@@ -29,8 +29,10 @@ body.en-replay #scene { transform: translateX(-230px); }
 .replay .manche .rd { font-family: var(--f-mono); font-style: normal; font-size: 13px; color: var(--rouge-vif); vertical-align: 4px; margin-right: 4px; }
 
 /* Tracé : même composant que la fiche (ui/piste.js) */
-.replay-piste { flex: none; aspect-ratio: 1000 / 640; }   /* place réservée avant même le premier tracé */
-.replay-piste .piste { margin: 0; max-width: 100%; }
+/* Place réservée avant même le premier tracé ; sur un écran bas, il rétrécit pour laisser 5 pilotes au classement */
+.replay-piste { flex: 0 1 252px; min-height: 90px; }
+.replay-piste .piste { margin: 0; max-width: 100%; height: 100%; aspect-ratio: auto; }
+.replay-piste .piste svg { width: 100%; height: 100%; }
 
 /* Podium de la manche (ou champion à la fin) */
 .replay-carte { position: relative; flex: none; min-height: 116px; padding: 10px 14px 12px 18px; border-radius: 4px; overflow: hidden; background: var(--carbone-2); }
@@ -52,7 +54,7 @@ body.en-replay #scene { transform: translateX(-230px); }
 .podium-replay i { font: 700 11px var(--f-mono); font-style: normal; color: var(--texte-2); }
 
 /* Classement animé : occupe la place restante (nombre de lignes calculé dans ui/replay.js) */
-.replay-barres { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.replay-barres { position: relative; flex: 1 0 160px; min-height: 0; overflow: hidden; }
 .ligne-replay {
   position: absolute; left: 0; right: 0; top: 0; height: 28px;
   display: grid; grid-template-columns: 24px 74px 1fr 46px; align-items: center; gap: 8px;
@@ -78,31 +80,49 @@ body.en-replay #scene { transform: translateX(-230px); }
 .ligne-replay.vainqueur { background: linear-gradient(90deg, color-mix(in srgb, var(--eq) 28%, transparent), transparent 70%); border-radius: 3px; }
 .ligne-replay.vainqueur .code::after { content: attr(data-win); margin-left: 6px; padding: 1px 4px; font: 700 9px var(--f-mono); font-style: normal; color: #111; background: var(--eq); border-radius: 2px; vertical-align: 1px; }
 
-.replay-frise { flex: none; display: flex; gap: 3px; }
-.replay-frise i { flex: 1; height: 4px; border-radius: 2px; background: var(--carbone-3); transition: background .4s; }
+/* Se déplacer dans la saison : frise + curseur invisible par-dessus (souris, doigt et clavier gérés par le navigateur) */
+.replay-nav { flex: none; display: flex; align-items: center; gap: 6px; }
+.replay-nav button { flex: none; width: 32px; height: 32px; border: 1px solid var(--trait); border-radius: 4px; font-size: 18px; line-height: 1; }
+.replay-nav button:hover { border-color: var(--texte-2); }
+.replay-curseur { position: relative; flex: 1; height: 32px; display: flex; align-items: center; border-radius: 4px; }
+.replay-curseur:focus-within:has(input:focus-visible) { outline: 2px solid var(--texte); }
+.replay-curseur input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
+.replay-curseur input::-webkit-slider-thumb { width: 16px; }   /* ≈ largeur d'un segment : le clic tombe sur la course visée */
+.replay-curseur input::-moz-range-thumb { width: 16px; border: 0; }
+.replay-periode { flex: none; display: flex; gap: 10px; font-size: 12px; color: var(--texte-2); }
+.replay-periode label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.replay-periode select { flex: 1; min-width: 0; height: 30px; padding: 0 6px; border: 1px solid var(--trait); border-radius: 4px;
+  background: var(--carbone-2); color: var(--texte); font: 700 12px var(--f-mono); }
+.replay-frise { flex: 1; display: flex; gap: 3px; }
+.replay-frise i { flex: 1; height: 6px; border-radius: 2px; background: var(--carbone-3); transition: background .4s; }
 .replay-frise i.fait { background: var(--texte-3); }
-.replay-frise i.ici { background: var(--rouge); }
+.replay-frise i.hors { opacity: .35; }
+.replay-frise i.ici { background: var(--rouge); height: 14px; margin-block: -4px; }
 
 .sprint-replay { display: block; margin-top: 6px; font: 700 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase;
   color: var(--texte-2); padding-left: 6px; border-left: 2px solid var(--eq); }
 
 /* Téléphone en portrait : globe en haut, panneau en bas un peu plus petit pour voir le déplacement */
 @media (max-width: 820px) {
-  body.en-replay #scene { transform: translateY(-22vh); }
+  body.en-replay { --h-replay: 56vh; }
+  body.en-replay #scene { transform: translateY(-25vh); }
   body.en-replay .saisons { display: none; }
-  .replay { top: auto; height: 50vh; width: auto; left: 12px; right: 12px; bottom: 12px; padding: 10px; gap: 6px; }
+  .replay { top: auto; height: var(--h-replay); width: auto; left: 12px; right: 12px; bottom: 12px; padding: 10px; gap: 6px; }
   .replay-piste { display: none; }   /* pas la place : globe + podium + classement */
+  .replay .manche { display: none; }   /* déjà dans l'annonce et sur la carte du podium */
 }
 /* Téléphone en paysage : colonne étroite à droite, sans tracé */
 @media (max-height: 520px) and (min-width: 600px) and (pointer: coarse) {
   body.en-replay #scene { transform: translateX(-160px); }
-  .replay { top: 50px; bottom: 8px; right: 12px; width: 310px; padding: 10px; gap: 6px; }
-  .replay-piste { display: none; }
+  .replay { top: 50px; bottom: 8px; right: 12px; left: auto; width: 310px; height: auto; padding: 10px; gap: 6px; }
+  .replay-piste, .replay .manche, .replay-periode { display: none; }   /* peu de hauteur : la période se choisit en portrait */
 }
+@media (max-width: 820px) and (max-height: 700px) and (orientation: portrait) { body.en-replay { --h-replay: 62vh; } }   /* petit téléphone : 4 pilotes visibles */
 /* Version compacte commune aux deux */
 @media (max-width: 820px), (max-height: 520px) and (pointer: coarse) {
   .replay-tete button { width: 28px; height: 28px; font-size: 11px; }
-  .replay .manche { font-size: 15px; }
+  .replay-barres { flex: 1 1 0; }
+  .replay-nav button, .replay-curseur { height: 30px; }
   .replay-carte { min-height: 104px; padding: 7px 10px 8px 14px; }   /* hauteur réservée : le nombre de lignes du classement reste stable */
   .replay-carte b { font-size: 16px; }
   .replay-carte.finale b { font-size: 20px; }
@@ -116,7 +136,7 @@ body.en-replay #scene { transform: translateX(-230px); }
 body.en-replay #flash { right: 470px; padding-inline: 16px; container-type: inline-size; z-index: 12; }
 body.en-replay #flash.avec-surtitre .texte { font-size: clamp(22px, 8cqi, 110px); max-width: 100%; }
 @media (max-width: 820px) {   /* portrait : juste au-dessus du panneau du bas */
-  body.en-replay #flash { right: 0; bottom: calc(50vh + 12px); align-items: end; padding-bottom: 10px; }
+  body.en-replay #flash { right: 0; bottom: calc(var(--h-replay) + 12px); align-items: end; padding-bottom: 10px; }
   body.en-replay #flash.avec-surtitre .texte { font-size: clamp(22px, 8cqi, 40px); }
 }
 @media (max-height: 520px) and (min-width: 600px) and (pointer: coarse) {   /* paysage : à gauche de la colonne */

@@ -1,7 +1,7 @@
 // En-tête : logo, sélecteur de saison, encart « prochain GP » ou « champion ».
 import { etat, ecouter, changerSaison, ouvrirCircuit, vueGlobale } from "../etat.js";
 import { ANNEES, SAISON_EN_COURS } from "../donnees.js";
-import { couleurEq, chaqueSeconde } from "../lib/constantes.js";
+import { couleurEq, chaqueSeconde, reduit } from "../lib/constantes.js";
 import { esc, pad, decompte } from "../lib/format.js";
 import { t, nombre } from "../lib/i18n.js";
 
@@ -23,6 +23,8 @@ function placerCurseur(anime = true) {
   curseur.style.transform = `translateX(${b.offsetLeft}px)`;
   curseur.getBoundingClientRect(); curseur.style.transition = "";
   nav.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  // Barre trop étroite pour toutes les années : la saison choisie reste visible, au centre
+  nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: anime && !reduit ? "smooth" : "instant" });
 }
 // Toute variation de la barre (rotation, police chargée, passage portrait/paysage) replace le curseur
 new ResizeObserver(() => etat.saison && placerCurseur(false)).observe(nav);

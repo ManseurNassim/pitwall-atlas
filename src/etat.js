@@ -8,7 +8,7 @@
    - "survol"   ({ continentChange })       pays survolé sur le globe
    - "survolManches" (manches[], oui, { defiler }) mise en évidence de manches (liste + marqueurs)
    - "vueGlobale" ()                        retour à la vue d'ensemble
-   - "replay"   ("debut" | "etape" | "pause" | "fin" | "arret")  replay de saison (étape courante : etat.replay.index) */
+   - "replay"   ("debut" | "periode" | "etape" | "pause" | "fin" | "arret")  replay de saison (étape courante : etat.replay.index) */
 import { chargerSaison, mancheDuCircuit, SAISON_EN_COURS } from "./donnees.js";
 import { CONTINENTS, reglages } from "./lib/constantes.js";
 
@@ -18,7 +18,7 @@ export const etat = {
   continentSurvole: null,
   paysSurvole: null,      // feature GeoJSON
   circuitActif: null,     // manche affichée dans la fiche
-  replay: null,           // { index, pause, fini } pendant un replay de saison
+  replay: null,           // { index, de, a, pause, fini } pendant un replay (de, a : première et dernière étape de la période)
 };
 
 const abonnes = new Map();
@@ -102,32 +102,70 @@ export const survolerManches = (manches, oui, options = {}) => emettre("survolMa
    Une étape par manche courue (classement après la course, voir progression dans donnees.js). */
 let minuterieReplay;
 
-export function lancerReplay() {
-  if (!etat.saison.progression?.length) return;
+/** `periode` : numéros de manche { de, a } (lien direct) ; toute la saison par défaut. */
+export function lancerReplay(periode = {}) {
+  const P = etat.saison.progression;
+  if (!P?.length) return;
+  const etapeDe = (round, defaut) => { const i = P.findIndex(e => e.round === round); return i < 0 ? defaut : i; };
+  const de = etapeDe(periode.de, 0), a = etapeDe(periode.a, P.length - 1);
   fermerCircuit({ revenir: false });
   etat.continentFiltre = null;
   emettre("continent");
-  etat.replay = { index: -1, pause: false, fini: false };
+  etat.replay = { index: Math.min(de, a) - 1, de: Math.min(de, a), a: Math.max(de, a), pause: false, fini: false };
   emettre("replay", "debut");
+  majHash();
   avancerReplay();
+}
+
+/** Va directement à une étape (frise, flèches) ; la lecture continue de là, sauf si elle est en pause. */
+export function allerEtape(index) {
+  const r = etat.replay, i = Math.max(0, Math.min(etat.saison.progression.length - 1, index));
+  if (!r || i === r.index) return;
+  // Hors de la période choisie : on l'agrandit au lieu de refuser
+  if (i < r.de || i > r.a) {
+    Object.assign(r, { de: Math.min(r.de, i), a: Math.max(r.a, i) });
+    emettre("replay", "periode");
+    majHash();
+  }
+  r.fini = false;
+  r.index = i - 1;
+  poserEtape();
+}
+
+/** Choisit la période à rejouer (indices d'étapes) et la lance depuis le début. */
+export function choisirPeriode(de, a) {
+  const r = etat.replay;
+  if (!r) return;
+  Object.assign(r, { de, a, index: de - 1, pause: false, fini: false });
+  emettre("replay", "periode");
+  majHash();
+  avancerReplay();
+}
+
+/** Affiche l'étape suivante, puis programme la prochaine si la lecture est en cours. */
+function poserEtape() {
+  clearTimeout(minuterieReplay);
+  etat.replay.index++;
+  emettre("replay", "etape");
+  if (!etat.replay.pause) minuterieReplay = setTimeout(avancerReplay, reglages.replay.dureeEtape);
 }
 
 function avancerReplay() {
   clearTimeout(minuterieReplay);
   const r = etat.replay;
   if (!r || r.pause) return;
-  if (r.index >= etat.saison.progression.length - 1) {
+  if (r.index >= r.a) {
     r.fini = true;
     return emettre("replay", "fin");
   }
-  r.index++;
-  emettre("replay", "etape");
-  minuterieReplay = setTimeout(avancerReplay, reglages.replay.dureeEtape);
+  poserEtape();
 }
 
+/** Pause / reprise ; une fois la période finie, la rejoue. */
 export function pauseReplay() {
   const r = etat.replay;
-  if (!r || r.fini) return;
+  if (!r) return;
+  if (r.fini) return choisirPeriode(r.de, r.a);
   r.pause = !r.pause;
   emettre("replay", "pause");
   if (!r.pause) avancerReplay();
@@ -138,18 +176,24 @@ export function arreterReplay() {
   clearTimeout(minuterieReplay);
   etat.replay = null;
   emettre("replay", "arret");
+  majHash();
 }
 
-/* ---------- Lien direct : #2024, #monaco, #2024-monaco ---------- */
+/* ---------- Lien direct : #2024, #monaco, #2024-monaco, #2024-replay, #2024-replay-5-12 (manches 5 à 12) ---------- */
 
 export function lireHash() {
+  const r = location.hash.match(/^#(\d{4})-replay(?:-(\d+)-(\d+))?$/);
+  if (r) return { annee: r[1], replay: { de: Number(r[2]), a: Number(r[3]) } };
   const [, annee, circuit] = location.hash.slice(1).match(/^(\d{4})?-?([a-z_]+)?$/) || [];
   return { annee, circuit };
 }
 
 function majHash() {
-  const parts = [];
-  if (etat.saison.annee !== SAISON_EN_COURS) parts.push(etat.saison.annee);
+  const parts = [], r = etat.replay, P = etat.saison.progression;
+  if (r) {   // année toujours écrite : le lien reste juste la saison suivante
+    parts.push(etat.saison.annee, "replay");
+    if (r.de > 0 || r.a < P.length - 1) parts.push(P[r.de].round, P[r.a].round);
+  } else if (etat.saison.annee !== SAISON_EN_COURS) parts.push(etat.saison.annee);
   if (etat.circuitActif) parts.push(etat.circuitActif.id);
   try { history.replaceState(null, "", parts.length ? "#" + parts.join("-") : location.pathname + location.search); } catch { /* bac à sable */ }
 }

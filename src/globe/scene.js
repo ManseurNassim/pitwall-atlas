@@ -115,6 +115,7 @@ ecouter("replay", quoi => {
   if (quoi === "etape") {
     // Deux temps : on prend de la hauteur, puis on plonge sur le circuit. Le mouvement se voit même
     // quand deux manches sont voisines (Monaco → Barcelone, Bahreïn → Djeddah).
+    arreterRotation();   // relancée à la fin du replay : on peut y revenir par la frise
     const c = mancheDeRound(etat.saison, etat.saison.progression[etat.replay.index].round);
     const id = ++tourEnCours, m = mobile();
     vol({ lat: c.lat - (m ? DECALAGE.replayHaut : 0), lng: c.lng, altitude: ALT.replayHaut }, DUREE.replayMontee);
