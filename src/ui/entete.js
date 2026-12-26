@@ -4,6 +4,7 @@ import { ANNEES, SAISON_EN_COURS } from "../donnees.js";
 import { couleurEq, chaqueSeconde, reduit } from "../lib/constantes.js";
 import { esc, pad, decompte } from "../lib/format.js";
 import { t, nombre } from "../lib/i18n.js";
+import { AUTRE_LANGUE } from "../lib/langue.js";
 
 const nav = document.getElementById("saisons"), encart = document.getElementById("encart");
 
@@ -45,6 +46,7 @@ function rendreEncart() {
 }
 chaqueSeconde(() => etat.saison?.prochain && rendreEncart());
 
+document.getElementById("langue").textContent = AUTRE_LANGUE.toUpperCase();   // son adresse suit l'écran affiché (lib/adresse.js)
 document.getElementById("logo").onclick = e => { e.preventDefault(); vueGlobale(); };
 
 ecouter("saison", ({ premiere }) => {

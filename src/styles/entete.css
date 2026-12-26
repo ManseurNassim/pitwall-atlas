@@ -59,8 +59,14 @@ header.barre > * { pointer-events: auto; }
 .champion small { color: var(--texte-2); font-family: var(--f-mono); font-size: 12px; }
 #encart { margin-left: auto; display: flex; }
 
+.langue {
+  padding: 7px 10px; font-family: var(--f-mono); font-size: 12px; font-weight: 700; text-decoration: none;
+  color: var(--texte-2); background: var(--verre); border: 1px solid var(--trait); border-radius: 4px; transition: color .3s;
+}
+.langue:hover { color: var(--texte); }
+
 /* Rien ne passe sur deux lignes ; la barre des années rétrécit (et défile) plutôt que de pousser le reste */
-.logo, .prochain, .champion, #encart, .bouton-replay { white-space: nowrap; flex: none; }
+.logo, .prochain, .champion, #encart, .bouton-replay, .langue { white-space: nowrap; flex: none; }
 .saisons { min-width: 0; flex: 0 1 auto; }
 @media (max-width: 1180px) {
   header.barre { gap: 14px; }
@@ -80,7 +86,8 @@ header.barre > * { pointer-events: auto; }
   .champion { gap: 8px; padding: 4px 10px 4px 0; }
   .champion .lbl { font-size: 10px; padding: 0 8px; margin: -4px 0; }
   #encart { order: 2; margin-left: auto; }
-  .saisons { order: 3; flex: 1 1 60%; padding: 3px; gap: 0; }   /* base 60 % : ne tient pas sur la 1re ligne, passe à la 2e avec le bouton Replay */
+  .langue { order: 5; padding: 5px 7px; font-size: 10.5px; }
+  .saisons { order: 3; flex: 1 1 calc(100% - 150px); padding: 3px; gap: 0; }   /* ne tient pas sur la 1re ligne : passe à la 2e, en laissant la place à Replay et à la langue */
   .saisons button { padding: 4px 4px; font-size: 10.5px; }
   .saisons button .live { margin-left: 3px; }
   .bouton-replay { order: 4; margin-left: 0; padding: 6px 9px; font-size: 10.5px; }
@@ -90,14 +97,16 @@ header.barre > * { pointer-events: auto; }
 
 /* ---------- Téléphone en paysage : peu de hauteur, tout sur une ligne compacte ---------- */
 @media (max-height: 520px) and (min-width: 600px) and (pointer: coarse) {
-  header.barre { padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 0; gap: 10px; }
+  header.barre { padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 0; gap: 10px; flex-wrap: nowrap; }
   .logo b { font-size: 16px; }
   .logo .vitesse i { height: 3px; }
-  .saisons { padding: 3px; }
+  .saisons { padding: 3px; flex: 0 1 auto; order: 0; }
+  #encart, .bouton-replay, .langue { order: 0; }
   .saisons button { padding: 3px 7px; font-size: 11px; }
   .prochain .lbl, .prochain .cd, .champion small { display: none; }
   .prochain button { padding: 4px 10px; }
   .prochain .gp, .champion b { font-size: 11px; }
   .champion .lbl { font-size: 10px; padding: 0 8px; }
   .bouton-replay { padding: 6px 10px; font-size: 10.5px; }
+  .langue { padding: 5px 7px; font-size: 10.5px; }
 }

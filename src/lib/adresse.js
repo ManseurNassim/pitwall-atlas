@@ -4,16 +4,20 @@
    - /circuits/monaco/       un circuit, dans la dernière saison où il a accueilli une course
    - /2024/#monaco           un circuit dans une autre saison
    - /2024/#replay-5-12      replay des manches 5 à 12 (#replay : toute la saison)
+   En anglais, tout est précédé de /en (voir langue.js).
    Les anciens liens (#2024, #monaco, #2024-monaco, #2024-replay-5-12) restent lus.
    Les pages elles-mêmes (titre, texte, aperçu de partage) sont écrites au build par scripts/pages.mjs. */
 import { circuits, SAISON_EN_COURS } from "../donnees.js";
 import { t } from "./i18n.js";
+import { ARTIFACT, AUTRE_LANGUE, LANGUE, racine } from "./langue.js";
 
-const ARTIFACT = import.meta.env.MODE === "artifact";   // fichier unique dans un bac à sable : adresse intouchable
+const lienLangue = document.getElementById("langue");
+lienLangue.hidden = ARTIFACT;
 
 export function lireAdresse() {
-  const [, anneeChemin] = location.pathname.match(/^\/(\d{4})\/?$/) || [];
-  const [, circuitChemin] = location.pathname.match(/^\/circuits\/([a-z-]+)\/?$/) || [];
+  const page = "/" + location.pathname.slice(racine(LANGUE).length);
+  const [, anneeChemin] = page.match(/^\/(\d{4})\/?$/) || [];
+  const [, circuitChemin] = page.match(/^\/circuits\/([a-z-]+)\/?$/) || [];
   const [, anneeDiese, replay, de, a, circuitDiese] = location.hash.match(/^#(?:(\d{4})-?)?(?:(replay)(?:-(\d+)-(\d+))?|([a-z_]+))?$/) || [];
   const circuit = circuitDiese || circuitChemin?.replaceAll("-", "_");
   return {
@@ -40,5 +44,7 @@ export function ecrireAdresse({ annee, circuit, replay }) {
   document.title = texte.value;
   if (ARTIFACT) return;
   const [avant, diese = ""] = chemin.split("#");
-  history.replaceState(null, "", avant + location.search + (diese && "#" + diese));
+  const adresse = langue => racine(langue) + avant.slice(1) + location.search + (diese && "#" + diese);
+  history.replaceState(null, "", adresse(LANGUE));
+  lienLangue.href = adresse(AUTRE_LANGUE);   // même écran dans l'autre langue
 }

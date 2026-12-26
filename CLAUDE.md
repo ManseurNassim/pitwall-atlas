@@ -58,7 +58,11 @@ src/styles/            tokens.css (couleurs, polices de l'interface) + un .css p
 
 ## Ajouter une langue
 
-`src/config/textes.<xx>.json` (copie traduite) + import dans `src/lib/i18n.js` (`TEXTES`) + `reglages.json → langue` ; côté données `data/i18n/<xx>.json` + `data/config.json → langue`, puis `npm run donnees`. `npm run verifier` signale toute clé manquante.
+Le site est en français (`/`) et en anglais (`/en/`) ; la langue vient de l'adresse (`src/lib/langue.js`). Les données restent en français, les autres langues remplacent les noms à l'affichage (`src/donnees/noms.<xx>.json`, généré).
+
+Pour une langue de plus : `src/config/textes.<xx>.json` + import dans `src/lib/i18n.js` (`TEXTES`) ; `data/i18n/<xx>.json` (modèle : `en.json`) puis `python scripts/donnees.py` + import dans `src/donnees.js` ; `reglages.json → langues` ; `public/partage/<xx>/accueil.jpg`. Le bouton de l'en-tête est prévu pour deux langues. `npm run verifier` signale toute clé manquante.
+
+Texte modifié en français → modifier aussi l'anglais. Nouveau circuit → ajouter aussi sa traduction dans `data/i18n/en.json`.
 
 ## Performance (budget à tenir)
 

@@ -4,6 +4,8 @@ Un petit projet perso pour voir jusqu'où on peut aller avec un globe 3D et des 
 
 La planète tourne, on clique sur un circuit et on plonge dessus : tracé animé avec ses secteurs, résultat de la course, records, palmarès depuis 1950, et même le graphique des positions tour par tour. Il y a aussi un **replay** de chaque saison (2020 → aujourd'hui) où les points des pilotes montent pendant que la caméra fait le tour du calendrier.
 
+Le site existe en français et [en anglais](https://f1atlas.nassimmanseur.fr/en/).
+
 Projet amateur, sans prétention : rien d'officiel, juste pour le plaisir.
 
 > **Fait avec l'aide de l'IA.** Pour être transparent : ce projet a été développé avec l'assistance d'une IA (Claude, d'Anthropic), notamment pour les parties graphiques et 3D (le globe, les animations, le replay, les graphiques). Les idées, les choix de design et les tests sont les miens.

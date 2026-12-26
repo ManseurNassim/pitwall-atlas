@@ -2,7 +2,7 @@
 
 Sources (rien n'est écrit en dur ici) :
 - data/config.json          réglages (saisons, tolérances, tailles…)
-- data/i18n/<langue>.json   noms de GP traduits, champ du nom des pays
+- data/i18n/<langue>.json   langue de base : noms de GP traduits, champ du nom des pays ; autres langues : noms → noms.<langue>.json
 - data/circuits_meta.json   fiche de chaque circuit (noms, km, tours, virages, anecdote, tracé, code pays)
 - data/api/, data/openf1/   caches des API (scripts/fetch_api.py, scripts/fetch_openf1.py)
 - data/f1-circuits.geojson  tracés réels · data/ne50.geojson pays Natural Earth
@@ -19,6 +19,7 @@ META = {k: v for k, v in lire_json(DATA / "circuits_meta.json").items() if not k
 TRACES = {f["properties"]["id"]: f["geometry"]["coordinates"] for f in lire_json(DATA / "f1-circuits.geojson")["features"]}
 GP = TRADUCTIONS["gp"]
 non_traduits = set()
+gp_api = {}   # nom affiché → nom de l'API (sert aux autres langues)
 
 
 def nom_gp(nom_api, defaut):
@@ -71,6 +72,7 @@ def saison(annee, lieux):
         cid = r["Circuit"]["circuitId"]
         lieux[cid] = r["Circuit"]["Location"]
         gp = nom_gp(r["raceName"], META[cid]["gp"])
+        gp_api[gp] = r["raceName"]
         pod = podiums.get(r["round"], {})
         courses.append({"round": int(r["round"]), "id": cid, "date": r["date"], "heure": r.get("time"),
                         "gp": gp, "gpCourt": nom_court(gp), "vainqueur": podium_de(pod) if 1 in pod else None,
@@ -104,6 +106,14 @@ def circuit(cid, loc):
                       "remontee": max(hist, key=lambda h: (h["grille"] == 0, h["grille"])) if hist else None}}
 
 
+def noms_langue(trad):
+    """Noms d'une autre langue : { gp: { nom de base: [nom complet, nom court] }, circuits: { id: champs remplacés } }."""
+    def court(api):
+        cle = api if api in trad["courts"] else api.replace(" Grand Prix", "")
+        return trad["courts"].get(cle, cle)
+    return {"gp": {gp: [api, court(api)] for gp, api in gp_api.items()}, "circuits": trad["circuits"]}
+
+
 def main():
     saisons, lieux, details = {}, {}, {}
     for annee in SAISONS:
@@ -119,6 +129,9 @@ def main():
         c["continent"], c["paysNE"] = p["continent"], p["nom"]
         # Dernière saison où il est au calendrier : celle qu'ouvre son adresse /circuits/<nom>/
         c["derniere"] = max(a for a, s in saisons.items() if any(r["id"] == c["id"] for r in s["courses"]))
+    for f in sorted((DATA / "i18n").glob("*.json")):
+        if f.stem != CONFIG["langue"]:
+            ecrire_json(SORTIE / f"noms.{f.stem}.json", noms_langue(lire_json(f)))
     hotes = {c["paysNE"] for c in circuits.values()}
 
     ecrire_json(SORTIE / "circuits.json", circuits)

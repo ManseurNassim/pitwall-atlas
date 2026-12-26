@@ -4,7 +4,8 @@
     "globe": "Globe des circuits",
     "vueGlobale": "Vue globale",
     "saison": "Saison",
-    "sousLogo": "Saison {annee} · {n} Grand Prix"
+    "sousLogo": "Saison {annee} · {n} Grand Prix",
+    "langue": "English version"
   },
   "pages": {
     "nomSite": "F1 Atlas",
@@ -24,6 +25,7 @@
       "equipes": "Classement des écuries",
       "calendrier": "Calendrier et vainqueurs",
       "vainqueur": "vainqueur : {nom}",
+      "classe": "{nom} : {pts} points",
       "image": "Saison {annee}"
     },
     "circuit": {
@@ -32,7 +34,9 @@
       "description": "{nom}, {km} km et {virages} virages : tracé animé, vainqueurs depuis {premiere}, records et résultat de la dernière course.",
       "descriptionNouveau": "{nom}, {km} km et {virages} virages : tracé animé et fiche du circuit.",
       "fiche": "{ville}, {pays}. {km} km, {tours} tours, {virages} virages.",
+      "mesures": "{km} km · {virages} virages",
       "palmares": "Palmarès",
+      "gagnant": "{annee} : {nom} ({equipe})",
       "roi": "{nom} : {v} victoires"
     },
     "saisons": "Toutes les saisons",
@@ -104,6 +108,7 @@
     "arrivee": "arrivée P{place}",
     "abandonTour": "abandon au tour {tour}",
     "arrets": { "one": "{n} arrêt (T{tours})", "other": "{n} arrêts (T{tours})" },
+    "entreArrets": ", T",
     "aucunArret": "aucun arrêt"
   },
   "consentement": {

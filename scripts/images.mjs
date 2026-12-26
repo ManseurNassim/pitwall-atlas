@@ -24,14 +24,14 @@ const cadre = contenu => png(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0
   <text x="136" y="80" font-size="36" fill="${TEXTE}" ${TITRE}>F1 <tspan fill="${ROUGE}">ATLAS</tspan></text>
   ${contenu}</svg>`, 1200);
 
-export const imageSaison = ({ titre, sousTitre, pilotes }) => {
+export const imageSaison = ({ titre, sousTitre, pilotes, nombre }) => {
   const max = pilotes[0]?.pts || 1;
   return cadre(texte(60, 190, 92, titre.toUpperCase(), { attributs: TITRE }) + texte(62, 242, 32, sousTitre, { fill: TEXTE_2 })
     + pilotes.map((p, i) => {
       const y = 288 + i * 62, eq = equipes[p.eqId] || equipes._defaut;
       return texte(62, y + 33, 30, String(i + 1), { fill: TEXTE_2 }) + texte(104, y + 33, 32, p.nom.toUpperCase(), { largeur: 260 })
         + `<rect x="390" y="${y + 6}" width="620" height="34" rx="4" fill="${FOND_2}"/><rect x="390" y="${y + 6}" width="${620 * p.pts / max}" height="34" rx="4" fill="${eq}"/>`
-        + texte(1140, y + 35, 34, String(p.pts).replace(".", ","), { ancre: "end" });
+        + texte(1140, y + 35, 34, nombre(p.pts), { ancre: "end" });
     }).join(""));
 };
 

@@ -1,9 +1,17 @@
 // Accès aux données (générées par scripts/donnees.py) et sélecteurs. Aucun état ici : que des lectures.
-import circuits from "./donnees/circuits.json";
+import circuitsBruts from "./donnees/circuits.json";
 import pays from "./donnees/pays.json";
 import index from "./donnees/index.json";
+import nomsEn from "./donnees/noms.en.json";
+import { LANGUE } from "./lib/langue.js";
 // « @chargement » : fichiers à la demande sur le site, tout embarqué dans l'Artifact (voir vite.config.js)
 import { lireSaison, lireCourse } from "@chargement";
+
+/** Noms propres à la langue (data/i18n) : remplacent ceux des données, écrites en français. */
+const noms = { en: nomsEn }[LANGUE];
+const circuits = Object.fromEntries(Object.entries(circuitsBruts).map(([id, c]) => [id, { ...c, ...noms?.circuits[id] }]));
+/** Nom affiché d'un pays (propriétés de pays.json). */
+export const nomPays = p => (noms ? p.n : p.nf);
 
 export { circuits, pays };
 export const ANNEES = index.saisons;
@@ -17,6 +25,7 @@ export async function chargerSaison(annee) {
   const brut = await lireSaison(annee);
   const manches = brut.courses.map(r => {
     const c = { ...circuits[r.id], ...r, cle: `${annee}-${r.round}` };
+    if (noms?.gp[r.gp]) [c.gp, c.gpCourt] = noms.gp[r.gp];
     c.debut = new Date(`${c.date}T${c.heure || "14:00:00Z"}`);
     c.fini = !!c.vainqueur;
     return c;

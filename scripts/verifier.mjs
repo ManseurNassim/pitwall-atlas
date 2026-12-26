@@ -17,8 +17,12 @@ const cles = new Set([
   ...[...sources.matchAll(/\bt\(\s*"([\w.]+)"/g)].map(m => m[1]),
   ...[...sources.matchAll(/data-t(?:-aria|-titre)?="([\w.]+)"/g)].map(m => m[1]),
 ].filter(cle => !cle.endsWith(".")));   // « "fiche." + nom » est construite à l'exécution : ignorée
+/** Toutes les clés d'un fichier de textes (un pluriel ou une liste compte pour une clé). */
+const toutes = (o, p = "") => Object.entries(o).flatMap(([k, v]) => typeof v === "string" || Array.isArray(v) || v.other ? [p + k] : toutes(v, p + k + "."));
+const reference = new Set(langues.flatMap(f => toutes(lire(join("src/config", f)))));
 for (const f of langues) {
   const textes = lire(join("src/config", f));
+  for (const cle of reference) if (!existe(textes, cle) && !cles.has(cle)) erreurs.push(`${f} : clé présente dans une autre langue seulement « ${cle} »`);
   for (const cle of cles) if (!existe(textes, cle)) erreurs.push(`${f} : clé de texte manquante « ${cle} »`);
 }
 
@@ -41,6 +45,11 @@ for (const id of equipesVues) if (!equipes[id]) avertissements.push(`écurie san
 for (const c of Object.values(circuits)) {
   if (!reglages.continents[c.continent]) erreurs.push(`continent sans cadrage dans reglages.json : « ${c.continent} »`);
   if (!textesBase.continents?.[c.continent]) erreurs.push(`continent sans nom dans les textes : « ${c.continent} »`);
+}
+
+for (const f of readdirSync("src/donnees").filter(f => f.startsWith("noms."))) {
+  const { circuits: noms } = lire(join("src/donnees", f));
+  for (const id of Object.keys(circuits)) if (!noms[id]) avertissements.push(`${f} : circuit sans traduction « ${id} » (affiché en français ; compléter data/i18n)`);
 }
 
 /* ---------- Bilan ---------- */

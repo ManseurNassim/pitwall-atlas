@@ -9,7 +9,7 @@
    Couleurs et réglages : src/config/reglages.json (couleurs.hexagones, globe.*). */
 import { globe, Materiau, curseur, vol } from "./scene.js";
 import { etat, ecouter, survolerPays, choisirContinent, ouvrirCircuit } from "../etat.js";
-import { pays, HOTES_TOUS, CONTINENTS_TOUS, manchesDuPays, mancheDuCircuit } from "../donnees.js";
+import { pays, HOTES_TOUS, CONTINENTS_TOUS, manchesDuPays, mancheDuCircuit, nomPays } from "../donnees.js";
 import { esc, pad } from "../lib/format.js";
 import { reglages } from "../lib/constantes.js";
 import { lieuProche, ouvrirLieu, clicMarqueurRecent } from "./marqueurs.js";
@@ -62,7 +62,7 @@ function majContours(essai = 0) {
 
 function infobulle(f) {
   if (!estHote(f) || !etat.saison.continents.includes(f.properties.c)) return "";
-  return `<div class="infobulle-pays"><b>${esc(f.properties.nf)}</b>${manchesDuPays(etat.saison, f.properties.n)
+  return `<div class="infobulle-pays"><b>${esc(nomPays(f.properties))}</b>${manchesDuPays(etat.saison, f.properties.n)
     .map(c => `<span><em>R${pad(c.round)}</em> ${esc(c.gp)}</span>`).join("")}</div>`;
 }
 

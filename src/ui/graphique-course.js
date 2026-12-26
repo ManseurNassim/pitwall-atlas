@@ -47,7 +47,7 @@ export function htmlGraphique(course) {
 
 const resume = p => {
   const depart = p.pos[0], fin = p.pos[p.pos.length - 1], gain = depart - fin;
-  const arrets = p.arrets.length ? t("graphique.arrets", { n: p.arrets.length, tours: p.arrets.join(", T") }) : t("graphique.aucunArret");
+  const arrets = p.arrets.length ? t("graphique.arrets", { n: p.arrets.length, tours: p.arrets.join(t("graphique.entreArrets")) }) : t("graphique.aucunArret");
   const issue = p.abandon ? t("graphique.abandonTour", { tour: p.pos.length - 1 }) : t("graphique.arrivee", { place: fin });
   return `${t("graphique.resume", { code: p.code, depart, fin: issue })}
     ${!p.abandon && gain ? `<span class="${gain > 0 ? "gain" : "perte"}">${gain > 0 ? "+" : ""}${gain}</span>` : ""} · ${arrets}`;
