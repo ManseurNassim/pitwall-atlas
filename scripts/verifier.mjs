@@ -29,6 +29,7 @@ const circuits = lire("src/donnees/circuits.json");
 const equipesVues = new Set();
 for (const f of fichiers("src/donnees/saisons", ".json")) {
   const s = lire(f);
+  if (!s.courses.length) erreurs.push(`${f} : saison sans aucune course (le site ne pourrait pas s'ouvrir dessus)`);
   for (const c of s.courses) {
     if (!circuits[c.id]) erreurs.push(`${f} : circuit inconnu « ${c.id} » (ajouter sa fiche dans data/circuits_meta.json)`);
     c.vainqueur?.podium.forEach(p => equipesVues.add(p.eqId));

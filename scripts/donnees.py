@@ -108,7 +108,7 @@ def main():
     saisons, lieux, details = {}, {}, {}
     for annee in SAISONS:
         s = saison(annee, lieux)
-        if s:
+        if s and s["courses"]:   # calendrier pas encore publié (début janvier) : la saison attend, le site reste sur la précédente
             saisons[str(annee)] = s
             details[str(annee)] = tour_par_tour(annee, s["courses"])
 
