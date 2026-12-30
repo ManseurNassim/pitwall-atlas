@@ -38,6 +38,9 @@ export function feuxDeDepart(apres) {
   }, debut + feux.length * pas + pause);
 }
 
+/** Lien direct : pas d'intro du tout. */
+export const sansIntro = () => document.getElementById("intro").remove();
+
 /** Annonce plein écran : bande rouge qui balaie l'écran + texte géant (changement de saison, manche du replay). */
 const flash = document.getElementById("flash");
 export function annoncer(titre, surtitre = "") {
@@ -46,4 +49,5 @@ export function annoncer(titre, surtitre = "") {
   flash.innerHTML = `<span class="bande"></span><span class="texte">${surtitre ? `<small>${surtitre}</small>` : ""}${titre}</span>`;
   rejouer(flash, "go");
 }
+ecouter("replay", quoi => { if (quoi === "arret") flash.classList.remove("go"); });   // replay quitté : son annonce aussi
 ecouter("saison", ({ premiere }) => { if (!premiere) annoncer(etat.saison.annee); });

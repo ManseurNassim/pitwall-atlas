@@ -22,6 +22,8 @@
     "vite-plugin-singlefile": "^2.3.3"
   },
   "dependencies": {
+    "@fontsource/roboto-mono": "^6.0.1",
+    "@fontsource/titillium-web": "^6.0.0",
     "globe.gl": "^2.46.2"
   },
   "private": true

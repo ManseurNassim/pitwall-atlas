@@ -2,20 +2,22 @@
 import { reduit } from "../lib/constantes.js";
 import { t } from "../lib/i18n.js";
 
-/** HTML du bloc tracé (le chemin SVG est pré-calculé au build). */
+const SECTEURS = ["s1", "s2", "s3"];
+
+/** HTML du bloc tracé (chemin SVG et fins de secteurs pré-calculés au build ; secteurs null = non mesurés, donc pas affichés). */
 export const htmlPiste = c => `
-  <div class="piste">
+  <div class="piste${c.secteurs ? " avec-secteurs" : ""}"${c.secteurs ? ` data-secteurs="${c.secteurs}"` : ""}>
     <svg viewBox="0 0 1000 640" role="img" aria-label="${t("piste.aria", { nom: c.nom })}">
       <defs>
         <linearGradient id="degrade-comete"><stop offset="0" style="stop-color:var(--rouge-vif);stop-opacity:0"/><stop offset="1" style="stop-color:var(--texte)"/></linearGradient>
         <pattern id="motif-grille" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" class="grille-fond" fill="none"/></pattern>
       </defs>
       <rect width="1000" height="640" fill="url(#motif-grille)"/>
-      ${["ombre", "base", "trait", "secteur s1", "secteur s2", "secteur s3", "comete"].map(k => `<path class="${k}" d="${c.svg}"/>`).join("")}
+      ${["ombre", "base", "trait", ...(c.secteurs ? SECTEURS.map(s => "secteur " + s) : []), "comete"].map(k => `<path class="${k}" d="${c.svg}"/>`).join("")}
       <g class="ligne-depart"></g>
       <circle class="voiture" r="7"/>
     </svg>
-    <div class="legende-secteurs">${["s1", "s2", "s3"].map(s => `<span style="--c:var(--${s})">${t("piste." + s)}</span>`).join("")}</div>
+    ${c.secteurs ? `<div class="legende-secteurs">${SECTEURS.map(s => `<span style="--c:var(--${s})">${t("piste." + s)}</span>`).join("")}</div>` : ""}
   </div>`;
 
 /** Damier de la ligne de départ, perpendiculaire au tracé. */
@@ -27,15 +29,21 @@ function damier(x, y, angle) {
   return `<g transform="translate(${x},${y}) rotate(${angle + 90})">${cases}</g>`;
 }
 
-let anim = null;
-export const arreterPiste = () => cancelAnimationFrame(anim);
+/* Une animation par panneau (fiche, replay) : les deux peuvent être affichés en même temps. */
+const anims = new Map();   // élément parent du tracé → image en attente
+export const arreterPiste = parent => cancelAnimationFrame(anims.get(parent));
 
 export function animerPiste(boite) {
-  arreterPiste();
+  const parent = boite.parentElement;
+  arreterPiste(parent);
   const $ = s => boite.querySelector(s);
   const trait = $(".trait"), comete = $(".comete"), voiture = $(".voiture");
-  const L = trait.getTotalLength(), tiers = L / 3;
-  ["s1", "s2", "s3"].forEach((k, i) => { $("." + k).style.strokeDasharray = `0 ${i * tiers} ${tiers} ${L}`; });
+  const L = trait.getTotalLength();
+  const fins = boite.dataset.secteurs?.split(",").map(Number);
+  if (fins) SECTEURS.forEach((k, i) => {
+    const debut = fins[i - 1] ?? 0, fin = fins[i] ?? 1;
+    $("." + k).style.strokeDasharray = `0 ${debut * L} ${(fin - debut) * L} ${L}`;
+  });
   const a = trait.getPointAtLength(0), b = trait.getPointAtLength(6);
   $(".ligne-depart").innerHTML = damier(a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
 
@@ -55,6 +63,6 @@ export function animerPiste(boite) {
     const p = trait.getPointAtLength(d);
     voiture.setAttribute("cx", p.x); voiture.setAttribute("cy", p.y);
     comete.style.strokeDashoffset = -(d - queue);
-    anim = requestAnimationFrame(image);
+    anims.set(parent, requestAnimationFrame(image));
   })(performance.now());
 }

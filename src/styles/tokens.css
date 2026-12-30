@@ -7,7 +7,7 @@
   --trait: #34343f;
   --texte: #f4f4f6;
   --texte-2: #a3a3b2;
-  --texte-3: #6c6c7c;
+  --texte-3: #8a8a9c;   /* contraste ≥ 4,5 sur tous les fonds de panneau : ne pas assombrir */
   --rouge: #e10600;
   --rouge-vif: #ff2a1f;
   --s1: #ff3b30;  /* couleurs secteurs façon chrono TV */

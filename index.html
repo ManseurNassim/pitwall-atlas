@@ -3,11 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101016">
   <title>F1 Atlas</title>
   <meta name="description" content="Globe 3D interactif des circuits de Formule 1 : calendrier, vainqueurs, records et palmarès.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;0,900;1,600;1,700&family=Roboto+Mono:wght@400;500;700&display=swap">
 </head>
 <body>
   <!-- Textes : attributs data-t / data-t-aria (clés de src/config/textes.<langue>.json), remplis au démarrage. -->
@@ -30,7 +28,7 @@
   <header class="barre">
     <a class="logo" href="#" id="logo" data-t-aria="page.vueGlobale">
       <span class="vitesse" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span><b>F1 <span>Atlas</span></b><small id="sous-logo"></small></span>
+      <span translate="no"><b>F1 <span>Atlas</span></b><small id="sous-logo"></small></span>
     </a>
     <nav class="saisons" id="saisons" data-t-aria="page.saison"></nav>
     <button class="bouton-replay" id="bouton-replay" hidden><span data-t="replay.bouton"></span> <span class="annee"></span></button>
@@ -40,18 +38,18 @@
 
   <aside class="saison">
     <div class="onglets carte-verre" role="tablist">
-      <button role="tab" aria-selected="true" data-onglet="calendrier" data-t="onglets.calendrier"></button>
-      <button role="tab" aria-selected="false" data-onglet="pilotes" data-t="onglets.pilotes"></button>
-      <button role="tab" aria-selected="false" data-onglet="equipes" data-t="onglets.equipes"></button>
+      <button role="tab" aria-controls="liste" aria-selected="true" data-onglet="calendrier" data-t="onglets.calendrier"></button>
+      <button role="tab" aria-controls="liste" aria-selected="false" data-onglet="pilotes" data-t="onglets.pilotes"></button>
+      <button role="tab" aria-controls="liste" aria-selected="false" data-onglet="equipes" data-t="onglets.equipes"></button>
     </div>
-    <div class="liste carte-verre" id="liste"></div>
+    <div class="liste carte-verre" id="liste" role="tabpanel"></div>
   </aside>
 
   <div id="flash" aria-hidden="true"></div>
   <div id="info-continent"></div>
   <button class="vue-globale" id="vue-globale" data-t="page.vueGlobale"></button>
 
-  <section class="fiche" id="fiche" aria-live="polite"></section>
+  <section class="fiche" id="fiche" tabindex="-1"></section>
 
   <section class="replay" id="replay" data-t-aria="replay.aria" hidden>
     <div class="replay-tete">
@@ -63,6 +61,7 @@
     <div class="replay-piste"></div>
     <div class="replay-carte" id="replay-carte"></div>
     <div class="replay-barres"></div>
+    <div class="replay-fiche" id="replay-fiche"></div>
     <div class="replay-nav">
       <button class="precedent" data-t-aria="replay.precedente">‹</button>
       <div class="replay-curseur">

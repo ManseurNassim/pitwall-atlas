@@ -4,6 +4,7 @@ import { mancheParCle, manchesDuContinent } from "../donnees.js";
 import { couleurEq } from "../lib/constantes.js";
 import { esc, pad } from "../lib/format.js";
 import { t, dateCourte, nombre } from "../lib/i18n.js";
+import { actif as mesureActive, bandeau } from "../lib/analytics.js";
 
 const liste = document.getElementById("liste");
 const info = document.getElementById("info-continent");
@@ -37,9 +38,13 @@ function rendreClassement(lignes, pilotes) {
 }
 
 function rendre() {
-  document.querySelectorAll(".onglets button").forEach(b => b.setAttribute("aria-selected", b.dataset.onglet === onglet));
+  document.querySelectorAll(".onglets button").forEach(b => {
+    b.setAttribute("aria-selected", b.dataset.onglet === onglet);
+    b.tabIndex = b.dataset.onglet === onglet ? 0 : -1;   // une seule étape de tabulation ; flèches pour changer
+  });
   if (onglet === "calendrier") rendreCalendrier();
   else rendreClassement(onglet === "pilotes" ? etat.saison.pilotes : etat.saison.constructeurs, onglet === "pilotes");
+  if (mesureActive) liste.insertAdjacentHTML("beforeend", `<button class="cookies">${t("consentement.modifier")}</button>`);
 }
 
 /** Ligne active = manche dont la fiche est ouverte. */
@@ -60,8 +65,15 @@ document.querySelector(".onglets").addEventListener("click", e => {
   const b = e.target.closest("button[data-onglet]");
   if (b) { onglet = b.dataset.onglet; rendre(); }
 });
+document.querySelector(".onglets").addEventListener("keydown", e => {
+  const delta = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!delta) return;
+  e.preventDefault();
+  const tous = [...e.currentTarget.children], suivant = tous[(tous.indexOf(e.target) + delta + tous.length) % tous.length];
+  suivant.click(); suivant.focus();
+});
 const ligneManche = e => { const b = e.target.closest(".course"); return b && mancheParCle(etat.saison, b.dataset.cle); };
-liste.addEventListener("click", e => ouvrirCircuit(ligneManche(e)));
+liste.addEventListener("click", e => (e.target.closest(".cookies") ? bandeau() : ouvrirCircuit(ligneManche(e))));
 liste.addEventListener("mouseover", e => { const m = ligneManche(e); if (m) survolerManches([m], true); });
 liste.addEventListener("mouseout", e => { const m = ligneManche(e); if (m) survolerManches([m], false); });
 document.getElementById("vue-globale").onclick = vueGlobale;

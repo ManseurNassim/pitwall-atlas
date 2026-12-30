@@ -3,17 +3,22 @@ section.fiche {
   position: fixed; z-index: 11; top: 0; right: 0; bottom: 0; width: min(520px, 100%);
   background: linear-gradient(180deg, rgba(20,20,27,.97), rgba(14,14,19,.98));
   border-left: 1px solid var(--trait);
-  transform: translateX(105%); transition: transform .75s var(--ease);
+  /* Fermée : invisible aussi pour le clavier et les lecteurs d'écran, une fois sortie de l'écran */
+  transform: translateX(105%); visibility: hidden; transition: transform .75s var(--ease), visibility 0s .75s;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--trait) transparent;
   padding: calc(env(safe-area-inset-top, 0px) + 20px) 26px calc(env(safe-area-inset-bottom, 0px) + 40px);
 }
-body.fiche-ouverte section.fiche { transform: none; }
+body.fiche-ouverte section.fiche { transform: none; visibility: visible; transition: transform .75s var(--ease), visibility 0s; }
+section.fiche:focus { outline: none; }   /* reçoit le focus à l'ouverture ; ce n'est pas un bouton */
 .fiche .fermer {
   position: sticky; top: 0; float: right; width: 36px; height: 36px; border-radius: 50%;
   border: 1px solid var(--trait); background: var(--carbone-2); font-size: 18px; z-index: 2;
 }
 .fiche .fermer:hover { border-color: var(--texte-2); }
 .sur-titre { display: flex; gap: 10px; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--texte-2); }
+.sur-titre .voisin { position: relative; width: 24px; height: 24px; margin-inline: -4px; font-size: 20px; line-height: 1; color: var(--texte-3); }
+.sur-titre .voisin:hover { color: var(--texte); }
+.sur-titre .voisin::after, .fiche .fermer::after, .voir-classement::after { content: ""; position: absolute; inset: -8px -6px; }   /* zone à toucher plus grande que le dessin */
 .sur-titre .rd { background: var(--rouge); color: #fff; padding: 2px 8px; font-style: italic; font-weight: 900; }
 .fiche h2 {
   margin: 12px 0 2px; font-weight: 900; font-style: italic; text-transform: uppercase;
@@ -29,7 +34,7 @@ body.fiche-ouverte section.fiche { transform: none; }
 .piste .base { fill: none; stroke: #3d3d48; stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; }
 /* Le trait blanc dessine le circuit, puis s'efface au profit des trois secteurs colorés (posés par-dessus) */
 .piste .trait { fill: none; stroke: var(--texte); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; transition: opacity .8s; }
-.piste.prete .trait { opacity: 0; }
+.piste.avec-secteurs.prete .trait { opacity: 0; }
 .piste .secteur { fill: none; stroke-width: 5; stroke-linejoin: round; opacity: 0; transition: opacity .8s; }
 .piste.prete .secteur { opacity: 1; }
 .piste .comete { fill: none; stroke: url(#degrade-comete); stroke-width: 7; stroke-linecap: round; opacity: 0; }
@@ -67,6 +72,15 @@ body.fiche-ouverte section.fiche { transform: none; }
 .podium.sprint b { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--s3); margin-right: 2px; }
 .podium.sprint span { box-shadow: inset 2px 0 0 var(--eq); }
 .sur-titre .tag-sprint { margin: 0; font-size: 10px; }
+.podium { flex-wrap: wrap; }
+.voir-classement { position: relative; font-size: 11px; font-weight: 700; color: var(--texte-2); text-decoration: underline; text-underline-offset: 3px; margin-left: 4px; }
+.voir-classement:hover { color: var(--texte); }
+.classement-course { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; animation: glisse-bas .35s var(--ease); }
+@keyframes glisse-bas { from { opacity: 0; transform: translateY(-6px); } }
+.classement-course li { display: grid; grid-template-columns: 22px 1fr auto 40px; gap: 10px; align-items: center; padding: 5px 8px 5px 10px; border-bottom: 1px solid rgba(255,255,255,.05); box-shadow: inset 3px 0 0 var(--eq); }
+.classement-course :is(.pos, .ecart, .pts) { font-family: var(--f-mono); font-size: 12px; color: var(--texte-2); text-align: right; }
+.classement-course .pts { color: var(--texte); font-weight: 700; }
+.classement-course .non-classe { opacity: .65; }
 .compte { font-family: var(--f-mono); display: flex; gap: 14px; }
 .compte div { text-align: center; }
 .compte b { display: block; font-size: 30px; font-weight: 700; line-height: 1; }
@@ -145,7 +159,7 @@ body.fiche-ouverte section.fiche { transform: none; }
 /* Arrêts aux stands : points blancs cerclés à la couleur du pilote, assez gros pour ressortir sur les lignes */
 .graphique-course .arrets circle { fill: #fff; stroke: var(--c); stroke-width: 1.8; opacity: 0; transition: opacity .5s 2.4s; }
 .graphique-course .dessine .arrets circle { opacity: 1; }
-.graphique-course text.code-fin, .graphique-course text.code-depart, .graphique-course text.dnf { font: 700 9px var(--f-mono); transition: opacity .25s; }
+.graphique-course text.code-fin, .graphique-course text.code-depart, .graphique-course text.dnf { font: 700 10px var(--f-mono); transition: opacity .25s; }
 .graphique-course .code-fin, .graphique-course .dnf { fill: var(--c); }
 .graphique-course .code-depart { fill: var(--texte-3); text-anchor: end; }
 .graphique-course .focus .pilote:not(.actif) .trace { opacity: .1; }

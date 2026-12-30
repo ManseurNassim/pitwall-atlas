@@ -29,7 +29,7 @@ export function traduirePage(racine = document) {
 
 const formatDate = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
 /** "2026-10-11" → "11 oct." / "11 Oct" */
-export const dateCourte = iso => formatDate.format(new Date(iso + "T12:00:00"));
+export const dateCourte = iso => formatDate.format(new Date(iso + "T12:00:00")).replaceAll(" ", "\u00a0");   // insécable : jamais « 21 » et « avr. » sur deux lignes
 
 const formatsNombre = new Map();
 /** Nombre au format de la langue (3,3 / 3.3) avec exactement `decimales` chiffres ; sans argument : 0 ou 1 décimale. */

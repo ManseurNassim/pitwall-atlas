@@ -1,0 +1,11 @@
+/* Polices servies par le site : aucun appel à Google avant (ni après) le choix du visiteur sur les cookies.
+   woff2 seulement : lu par tous les navigateurs capables d'afficher le globe, deux fois plus léger dans l'Artifact. */
+@font-face { font-family: "Titillium Web"; font-weight: 400; font-style: normal; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 600; font-style: normal; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 700; font-style: normal; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 900; font-style: normal; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-900-normal.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 600; font-style: italic; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-600-italic.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 700; font-style: italic; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-700-italic.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("@fontsource/roboto-mono/files/roboto-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Mono"; font-weight: 700; font-style: normal; font-display: swap; src: url("@fontsource/roboto-mono/files/roboto-mono-latin-700-normal.woff2") format("woff2"); }

@@ -1,14 +1,17 @@
 /* Graphique de course « tour par tour » (comme les retransmissions F1) : la position de chaque pilote
    à la fin de chaque tour, des lignes qui se dessinent, les arrêts aux stands en points.
    Survoler un pilote (ligne ou code) l'isole et affiche son résumé. */
-import { couleurEq, reduit, reglages } from "../lib/constantes.js";
+import { couleurEq, mobile, reduit, reglages } from "../lib/constantes.js";
 import { esc } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // Dimensions et marges du viewBox (src/config/reglages.json → graphique)
-const { largeur: L, hauteur: H, gauche: G, droite: D, haut: HAUT, bas: BAS, graduation, rayonArret } = reglages.graphique;
+const { gauche: G, droite: D, haut: HAUT, bas: BAS, graduation, rayonArret } = reglages.graphique;
+const tactile = matchMedia("(hover: none)").matches;
 
 export function htmlGraphique(course) {
+  // Téléphone : graphique plus étroit et plus haut, pour que les noms gardent une taille lisible une fois à l'écran
+  const { largeur: L, hauteur: H } = mobile() ? reglages.graphique.mobile : reglages.graphique;
   const n = course.pilotes.length, tours = course.tours;
   const x = t => G + t / tours * (L - G - D);
   const y = p => HAUT + (Math.min(p, n) - 1) / (n - 1) * (H - HAUT - BAS);
@@ -41,35 +44,37 @@ export function htmlGraphique(course) {
       <g class="grille">${graduations.join("")}<text x="${L - D}" y="${H - 6}">${tours}</text></g>
       ${lignes}
     </svg>
-    <p class="resume">${t("graphique.survol")} · <span class="legende"><i class="pt-arret"></i> ${t("graphique.arret")} <i class="pt-dnf">✕</i> ${t("graphique.abandon")}</span></p>
+    <p class="resume">${t(tactile ? "graphique.toucher" : "graphique.survol")} · <span class="legende"><i class="pt-arret"></i> ${t("graphique.arret")} <i class="pt-dnf">✕</i> ${t("graphique.abandon")}</span></p>
   </div>`;
 }
 
 const resume = p => {
   const depart = p.pos[0], fin = p.pos[p.pos.length - 1], gain = depart - fin;
   const arrets = p.arrets.length ? t("graphique.arrets", { n: p.arrets.length, tours: p.arrets.join(t("graphique.entreArrets")) }) : t("graphique.aucunArret");
-  const issue = p.abandon ? t("graphique.abandonTour", { tour: p.pos.length - 1 }) : t("graphique.arrivee", { place: fin });
+  const issue = p.abandon ? t("graphique.abandonTour", { tour: p.pos.length - 1 }) : p.disqualifie ? t("graphique.disqualifie") : t("graphique.arrivee", { place: fin });
   return `${t("graphique.resume", { code: p.code, depart, fin: issue })}
-    ${!p.abandon && gain ? `<span class="${gain > 0 ? "gain" : "perte"}">${gain > 0 ? "+" : ""}${gain}</span>` : ""} · ${arrets}`;
+    ${!p.abandon && !p.disqualifie && gain ? `<span class="${gain > 0 ? "gain" : "perte"}">${gain > 0 ? "+" : ""}${gain}</span>` : ""} · ${arrets}`;
 };
 
 /** Branche les interactions et lance le dessin des lignes. */
 export function animerGraphique(boite, course) {
   const svg = boite.querySelector("svg"), texte = boite.querySelector(".resume"), defaut = texte.innerHTML;
+  const effacer = () => {
+    svg.classList.remove("focus");
+    svg.querySelectorAll(".pilote.actif").forEach(x => x.classList.remove("actif"));
+    texte.innerHTML = defaut;
+  };
   svg.addEventListener("pointerover", e => {
     const g = e.target.closest(".pilote");
-    if (!g) return;
+    if (!g) return e.pointerType === "touch" && effacer();
     svg.classList.add("focus");
     svg.querySelectorAll(".pilote.actif").forEach(x => x.classList.remove("actif"));
     g.classList.add("actif");
     g.parentNode.append(g);   // au premier plan
     texte.innerHTML = resume(course.pilotes[g.dataset.i]);
   });
-  svg.addEventListener("pointerleave", () => {
-    svg.classList.remove("focus");
-    svg.querySelectorAll(".pilote.actif").forEach(x => x.classList.remove("actif"));
-    texte.innerHTML = defaut;
-  });
+  // Au doigt, « quitter » veut dire lever le doigt : le pilote touché reste affiché
+  svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") effacer(); });
   // Les lignes se dessinent quand le graphique arrive à l'écran (il est plus bas dans la fiche)
   if (reduit || !("IntersectionObserver" in window)) return svg.classList.add("dessine");
   const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { svg.classList.add("dessine"); obs.disconnect(); } }, { threshold: 0.35 });

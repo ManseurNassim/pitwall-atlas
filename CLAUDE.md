@@ -10,7 +10,7 @@ Artifact : https://claude.ai/artifact/LrynXR8VouL1eJFWRg9Cjg — republier `dist
 - `npm run donnees` → rafraîchit les API (Jolpica puis OpenF1 ; ~15 min la 1re fois, quelques secondes ensuite) et régénère `src/donnees/` (après chaque GP). Python : `python -m pip install -r requirements.txt`.
 - `npm run lint` → ESLint (JS) + Ruff (Python). `npm run verifier` → cohérence textes/données (lancé automatiquement par les builds).
 - `npm run build` → site statique `dist/`. `npm run build:artifact` → fichier unique pour l'Artifact.
-- Mise à jour automatique : `.github/workflows/mise-a-jour.yml` (GitHub Actions, toutes les 3 h, et toutes les heures quand une course attend son résultat, voir `scripts/attente.py` : GitHub décale les tâches planifiées de plusieurs heures ; commit vide après 30 jours calmes, sinon GitHub coupe le robot à 60 jours) → données, lint, build ; commit seulement si les données ont changé. OpenF1 n'est jamais bloquant (refus pendant une séance en direct → repris au passage suivant) ; un classement après manche n'est mis en cache qu'une fois publié par Jolpica. Hébergement : Vercel branché sur le dépôt (`vercel.json`), qui republie à chaque commit, sur le nom de domaine de l'utilisateur. L'Artifact claude.ai n'est pas mis à jour par ce circuit : le republier à la main.
+- Mise à jour automatique : `.github/workflows/mise-a-jour.yml` (GitHub Actions, toutes les 3 h, et toutes les heures quand une course attend son résultat, voir `scripts/attente.py` : GitHub décale les tâches planifiées de plusieurs heures ; commit vide après 30 jours calmes, sinon GitHub coupe le robot à 60 jours) → données, lint, build ; commit seulement si les données ont changé. OpenF1 n'est jamais bloquant (refus pendant une séance en direct → repris au passage suivant) ; les résultats sont relus à chaque passage et tout en découle (`scripts/resultats.py`), donc une pénalité tardive corrige podium, classement complet, graphique et replay d'un coup ; une saison finie reste suivie 60 jours. Hébergement : Vercel branché sur le dépôt (`vercel.json`), qui republie à chaque commit, sur le nom de domaine de l'utilisateur. L'Artifact claude.ai n'est pas mis à jour par ce circuit : le republier à la main.
 
 ## Architecture (où mettre quoi)
 
@@ -22,6 +22,8 @@ scripts/commun.py        chemins, config, lire/écrire JSON, http_json (réessai
 scripts/fetch_api.py     Jolpica → data/api/ · scripts/fetch_openf1.py OpenF1 → data/openf1/ (non versionné)
 scripts/geo.py           Shapely : pays allégés, pays d'un circuit, résolution h3, tracé → SVG
 scripts/courses.py       progression du championnat (replay) + positions tour par tour
+scripts/resultats.py     résultats officiels : seule source du podium, des points du replay et de l'arrivée des graphiques
+scripts/secteurs.py      vrais secteurs, ligne de départ et sens de course (GPS) → data/secteurs.json
 scripts/attente.py       une course attend-elle un résultat ? (passages horaires du robot)
 scripts/donnees.py       orchestre tout → src/donnees/ (index, circuits, pays, saisons/, courses/)
 scripts/pages.mjs        après le build du site : une page par saison et par circuit (titre, texte, aperçu de partage), sitemap, robots
@@ -54,7 +56,7 @@ src/styles/            tokens.css (couleurs, polices de l'interface) + un .css p
 5. Calculs lourds au build (`scripts/`), pas dans le navigateur.
 6. Un fichier = une responsabilité, ~250 lignes max. Noms en français. Commentaires = le *pourquoi*.
 7. Avant de livrer : `npm run lint` et `npm run build:artifact` (qui lance `verifier`) sans erreur.
-8. Nouvelle dépendance : seulement si elle remplace du code maison ou est un standard (justifiée ici). Actuelles : globe.gl (3D), vite + vite-plugin-singlefile (build), eslint (contrôle JS), shapely (géométrie Python), ruff (contrôle Python), @resvg/resvg-js + police Titillium Web en paquet npm (images de partage, au build seulement).
+8. Nouvelle dépendance : seulement si elle remplace du code maison ou est un standard (justifiée ici). Actuelles : globe.gl (3D), vite + vite-plugin-singlefile (build), eslint (contrôle JS), shapely (géométrie Python), ruff (contrôle Python), @resvg/resvg-js + police Titillium Web en paquet npm (images de partage, au build seulement), @fontsource (polices servies par le site, sans appel à Google).
 
 ## Ajouter une langue
 
@@ -81,13 +83,19 @@ Texte modifié en français → modifier aussi l'anglais. Nouveau circuit → aj
 - Artifact (fichier unique) : chargement à la demande impossible → alias `@chargement` ; noms de variables non minifiés (sinon faux positif « artifact-pr-review » du validateur) ; aucun appel réseau à l'exécution.
 - `[hidden] { display: none !important }` dans base.css : sinon un composant `display: flex` reste visible malgré `hidden`.
 - Hexagones : résolution 3, ou 4 pour un petit pays hôte (config) ; jamais plus fin.
-- Le calendrier vient de l'API, jamais de la mémoire. Nouveau circuit → `data/circuits_meta.json` ; nouveau nom de GP → `data/i18n/fr.json` (le build liste les noms non traduits).
+- Le calendrier vient de l'API, jamais de la mémoire. Nouveau circuit → `data/circuits_meta.json`, puis `python scripts/secteurs.py` après sa première course ; nouveau nom de GP → `data/i18n/fr.json` (le build liste les noms non traduits).
 - Sprints (2021+) : `sprint` = `{podium}` sur la manche (vide tant que le sprint n'est pas couru), `null` hors week-end sprint. Les points des sprints sont déjà dans les classements Jolpica.
+- Tracé GeoJSON : son premier point n'est pas la ligne de départ, et le sens peut être inversé (Singapour) ; `data/secteurs.json` corrige. GPS : OpenF1 depuis 2023, archive TracingInsights avant. Circuit non mesuré = pas de secteurs affichés, jamais de limites inventées.
+- Tracé d'époque différent (Sakhir 2020, Barcelone 2020-2022, Abou Dabi 2020, Singapour 2022) : `variantes` dans `data/circuits_meta.json`, puis `python scripts/secteurs.py`.
+- OpenF1 perd ou date mal des tours sur certaines courses : `fetch_openf1.py` prend alors les places officielles de Jolpica (`data/api/tours_*`). Places écrites en une chaîne, un caractère par tour (`courses.py` → `compacter`).
+- `verifier.mjs` bloque la publication si un graphique publié disparaît, si deux pilotes ont la même place au même tour, ou si podium, classement et replay se contredisent.
+- Graphique tour par tour : le dernier point est la place officielle (OpenF1 ignore pénalités et disqualifications).
 - Graphique tour par tour : 2023+ (OpenF1). OpenF1 garde des courses annulées sans données ; 404 = « aucune donnée ».
-- Un circuit peut accueillir deux manches dans une saison (2020) : `cle` = `annee-round`. Adresses : `/2024/`, `/circuits/monaco/`, `/2024/#monaco`, `/2024/#replay-5-12` (formats et anciens liens `#…` : `src/lib/adresse.js`).
+- Un circuit peut accueillir deux manches dans une saison (2020) : `cle` = `annee-round`. Adresses : `/2024/`, `/circuits/monaco/#2024-8` (année et manche toujours écrites), `/2024/#replay-5-12` (formats et anciens liens `#…` : `src/lib/adresse.js`).
 - Étiquettes : seulement face caméra (`majEtiquettes`, minuterie, car les vols ne passent pas par les contrôles).
 - Replay : on peut arriver à n'importe quelle étape (frise, flèches, lien) ; tout calcul de `etape()` part donc de `progression[index - 1]`, jamais de la dernière étape affichée.
 - Nouvelle saison : ignorée tant que l'API n'a aucune course (début janvier), sinon le site se bloque sur l'intro.
+- Replay + fiche : ouvrir un circuit pendant le replay ne l'arrête pas (pause, puis reprise à la fermeture ; `suspendreReplay` dans `etat.js`). La fiche et l'étape affichée restent toujours sur la même course. Un seul panneau : `#fiche` est déplacée dans `#replay-fiche` pendant le replay, jamais un second panneau à côté.
 - Replay : le vainqueur s'allume immédiatement dans le classement (classe `vainqueur`), les barres suivent en 0,6 s ; ne pas rallonger ces transitions au-delà de la montée de caméra.
 - Tests navigateur : ne pas importer les modules depuis la console après un rechargement à chaud (doublons) ; recharger avec `?r=N`.
 

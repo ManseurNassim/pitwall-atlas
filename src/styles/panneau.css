@@ -2,7 +2,7 @@
 aside.saison {
   position: fixed; z-index: 9; left: 16px; top: 78px; bottom: 16px; width: 318px;
   display: flex; flex-direction: column; gap: 10px;
-  transition: transform .8s var(--ease), opacity .6s;
+  transition: transform .8s var(--ease), opacity .6s, visibility .6s;
 }
 .carte-verre {
   background: var(--verre-dense);
@@ -21,6 +21,7 @@ aside.saison {
   padding: 8px 10px; border-radius: 4px; text-align: left; position: relative;
   transition: background .2s, opacity .4s;
 }
+.liste .cookies { display: block; margin: 8px auto; padding: 6px 10px; font-size: 11px; color: var(--texte-3); text-decoration: underline; text-underline-offset: 3px; }
 .course:hover, .course.survol { background: var(--carbone-3); }
 .course.actif { background: var(--texte); color: var(--carbone); }
 .course.actif .meta, .course.actif .rd { color: #4a4a55; }
@@ -66,10 +67,10 @@ aside.saison {
 /* Portrait : tiroir en bas */
 @media (max-width: 820px) {
   aside.saison { left: 12px; right: 12px; width: auto; top: auto; height: 36vh; bottom: 12px; }
-  body.fiche-ouverte aside.saison { transform: translateY(120%); opacity: 0; }
+  body.fiche-ouverte aside.saison { transform: translateY(120%); opacity: 0; visibility: hidden; }
 }
 /* Paysage : colonne étroite à gauche */
 @media (max-height: 520px) and (min-width: 600px) and (pointer: coarse) {
   aside.saison { top: 50px; bottom: 8px; left: 12px; width: 250px; }
-  body.fiche-ouverte aside.saison { transform: translateX(-110%); opacity: 0; pointer-events: none; }   /* place au globe, la fiche occupe la droite */
+  body.fiche-ouverte aside.saison { transform: translateX(-110%); opacity: 0; visibility: hidden; }   /* place au globe, la fiche occupe la droite */
 }

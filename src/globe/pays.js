@@ -8,8 +8,8 @@
    on modifie directement les matériaux 3D (couleur, opacité, visibilité), ce qui est instantané.
    Couleurs et réglages : src/config/reglages.json (couleurs.hexagones, globe.*). */
 import { globe, Materiau, curseur, vol } from "./scene.js";
-import { etat, ecouter, survolerPays, choisirContinent, ouvrirCircuit } from "../etat.js";
-import { pays, HOTES_TOUS, CONTINENTS_TOUS, manchesDuPays, mancheDuCircuit, nomPays } from "../donnees.js";
+import { etat, ecouter, survolerPays, choisirContinent } from "../etat.js";
+import { pays, HOTES_TOUS, CONTINENTS_TOUS, manchesDuPays, nomPays } from "../donnees.js";
 import { esc, pad } from "../lib/format.js";
 import { reglages } from "../lib/constantes.js";
 import { lieuProche, ouvrirLieu, clicMarqueurRecent } from "./marqueurs.js";
@@ -83,7 +83,7 @@ function clic(f, evenement) {
   if (!estHote(f)) return;
   const gps = manchesDuPays(etat.saison, f.properties.n);
   const ids = [...new Set(gps.map(c => c.id))];
-  if (ids.length === 1) return ouvrirCircuit(mancheDuCircuit(etat.saison, ids[0]));
+  if (ids.length === 1) return ouvrirLieu({ id: ids[0] });
   // Plusieurs circuits dans le pays (USA, Italie, Espagne...) : on cadre le pays
   const lat = gps.reduce((s, c) => s + c.lat, 0) / gps.length, lng = gps.reduce((s, c) => s + c.lng, 0) / gps.length;
   const ecart = Math.max(...gps.map(c => Math.hypot(c.lat - lat, (c.lng - lng) * Math.cos(lat * Math.PI / 180))));

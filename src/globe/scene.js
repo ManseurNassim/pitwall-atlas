@@ -90,6 +90,7 @@ ecouter("saison", ({ premiere: debut, rouvre }) => {
 });
 
 ecouter("circuit", (c, { revenir }) => {
+  if (etat.replay) return;   // la caméra suit déjà les étapes du replay
   if (c) {
     arreterRotation();
     return vol({ lat: c.lat - (mobile() ? DECALAGE.circuit : 0), lng: c.lng, altitude: ALT.circuit }, DUREE.circuit);
@@ -124,5 +125,5 @@ ecouter("replay", quoi => {
     }, DUREE.replayMontee + 50);
   }
   if (quoi === "fin") { tourEnCours++; vol({ altitude: ALT.vue }, DUREE.replayFin); ctrl.autoRotate = !reduit; }
-  if (quoi === "arret") { tourEnCours++; vol({ altitude: ALT.vue }, DUREE.replayArret); }
+  if (quoi === "arret") { tourEnCours++; vol({ altitude: etat.circuitActif ? ALT.circuit : ALT.vue }, DUREE.replayArret); }
 });

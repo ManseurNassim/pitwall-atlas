@@ -6,6 +6,7 @@ import { esc, pad, decompte } from "../lib/format.js";
 import { t, dateCourte, nombre } from "../lib/i18n.js";
 import { htmlPiste, animerPiste, arreterPiste } from "./piste.js";
 import { htmlGraphique, animerGraphique } from "./graphique-course.js";
+import { htmlBoutonClassement, brancherClassement } from "./classement-course.js";
 
 const fiche = document.getElementById("fiche");
 /** Position de départ affichée : stands, pole ou P<n>. */
@@ -23,7 +24,7 @@ function htmlResultat(c) {
     return `<div class="resultat-saison" style="--eq:${couleurEq(v.eqId)}">
       <span class="p1">P1</span>
       <div class="qui">${esc(v.prenom)} ${esc(v.nom)}<small>${esc(v.equipe)} · ${parti}</small>
-        <div class="podium">${v.podium.map((p, i) => `<span>P${i + 1} ${esc(p.code)}</span>`).join("")}</div>${htmlSprint(c)}</div></div>`;
+        <div class="podium">${v.podium.map((p, i) => `<span>P${i + 1} ${esc(p.code)}</span>`).join("")}${htmlBoutonClassement()}</div>${htmlSprint(c)}</div></div>`;
   }
   return `<div class="resultat-saison">
     <span class="p1 attente">${c.next ? t("panneau.next") : "R" + c.round}</span>
@@ -62,6 +63,12 @@ function rendrePalmares(h, n) {
     </div>`).join("");
 }
 
+/** Flèche discrète vers la course précédente / suivante (rien au bout du calendrier). */
+function voisin(delta) {
+  const m = etat.saison.manches, c = m[m.indexOf(etat.circuitActif) + delta];
+  return c ? `<button class="voisin" data-delta="${delta}" aria-label="${t(delta < 0 ? "fiche.precedente" : "fiche.suivante", { gp: c.gp })}">${delta < 0 ? "‹" : "›"}</button>` : "";
+}
+
 function rendre(c) {
   const s = c.stats, h = c.historique, annee = etat.saison.annee, initial = reglages.fiche.palmaresInitial;
   const autres = etat.saison.manches.filter(x => x.id === c.id && x.cle !== c.cle);
@@ -69,8 +76,9 @@ function rendre(c) {
     ["distance", `${nombre(c.km * c.tours, 1)}<small>${t("fiche.km")}</small>`], ["virages", c.virages],
     ["premierGP", s.premiere ?? annee], ["editions", s.editions]];
   fiche.innerHTML = `
+    ${etat.replay ? `<button class="retour-replay">‹ ${t("fiche.retourReplay")}</button>` : ""}
     <button class="fermer" aria-label="${t("fiche.fermer")}">✕</button>
-    <div class="sur-titre"><span class="rd">${t("fiche.manche", { n: c.round })}</span><span>${dateCourte(c.date)} ${annee}</span><span>· ${esc(c.code)}</span>${c.sprint ? `<span class="tag-sprint">${t("fiche.sprint")}</span>` : ""}</div>
+    <div class="sur-titre">${voisin(-1)}<span class="rd">${t("fiche.manche", { n: c.round })}</span>${voisin(1)}<span>${dateCourte(c.date)} ${annee}</span><span>· ${esc(c.code)}</span>${c.sprint ? `<span class="tag-sprint">${t("fiche.sprint")}</span>` : ""}</div>
     <h2>${esc(c.gp)}</h2>
     <div class="lieu"><b>${esc(c.nom)}</b> · ${esc(c.ville)}, ${esc(c.pays)}</div>
     ${htmlPiste(c)}
@@ -83,8 +91,13 @@ function rendre(c) {
     ${bloc(t("fiche.saviezVous"), `<p class="anecdote">${esc(c.fait)}</p>`)}
     <p class="source">${t("fiche.source", { maj: dateCourte(MAJ) + " " + MAJ.slice(0, 4) })}</p>`;
 
-  fiche.querySelector(".fermer").onclick = () => fermerCircuit();
+  fiche.querySelectorAll(".fermer, .retour-replay").forEach(b => { b.onclick = () => fermerCircuit(); });
   fiche.querySelectorAll(".autre-manche button").forEach(b => { b.onclick = () => ouvrirCircuit(mancheParCle(etat.saison, b.dataset.cle)); });
+  fiche.querySelectorAll(".voisin").forEach(b => { b.onclick = () => {
+    circuitVoisin(Number(b.dataset.delta));
+    fiche.querySelector(`.voisin[data-delta="${b.dataset.delta}"]`)?.focus();   // la fiche est redessinée : on garde la main au clavier
+  }; });
+  brancherClassement(fiche, etat.saison, c);
   if (h.length) {
     rendrePalmares(h, initial);
     fiche.querySelector(".plus")?.addEventListener("click", e => { rendrePalmares(h, h.length); e.target.remove(); });
@@ -101,15 +114,35 @@ function rendre(c) {
   });
 }
 
+/* Pendant un replay, la fiche s'affiche DANS le panneau du replay, à la place du résumé de la course :
+   un seul panneau à l'écran. Elle est déplacée avant d'être remplie, sinon les animations repartent de zéro. */
+const panneauReplay = document.getElementById("replay"), placeReplay = document.getElementById("replay-fiche");
+function ranger() {
+  if (etat.replay) { if (fiche.parentElement !== placeReplay) placeReplay.append(fiche); }
+  else if (fiche.parentElement === placeReplay) panneauReplay.before(fiche);
+}
+ecouter("replay", quoi => { if (quoi === "arret") ranger(); });
+
+let ouvreur = null;   // élément qui avait le focus avant l'ouverture : on y revient à la fermeture
+
 ecouter("circuit", c => {
+  if (c) ranger();
+  const dejaOuverte = document.body.classList.contains("fiche-ouverte");
+  if (c && !dejaOuverte) ouvreur = document.activeElement;
   document.body.classList.toggle("fiche-ouverte", !!c);
-  if (!c) return arreterPiste();
+  if (!c) {
+    if (fiche.contains(document.activeElement)) (ouvreur?.isConnected ? ouvreur : panneauReplay.querySelector(".details"))?.focus({ preventScroll: true });
+    return arreterPiste(fiche);
+  }
   rendre(c);
+  fiche.setAttribute("aria-label", c.gp);
+  if (!dejaOuverte) fiche.focus({ preventScroll: true });
   fiche.scrollTop = 0;
 });
 
 addEventListener("keydown", e => {
   if (!etat.circuitActif) return;
   if (e.key === "Escape") { e.preventDefault(); fermerCircuit(); }
-  if (e.key === "ArrowRight" || e.key === "ArrowLeft") circuitVoisin(e.key === "ArrowRight" ? 1 : -1);
+  if (e.defaultPrevented || e.target.closest?.("select")) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); circuitVoisin(e.key === "ArrowRight" ? 1 : -1); }
 });

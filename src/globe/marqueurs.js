@@ -1,7 +1,7 @@
 // Marqueurs des circuits, anneaux du prochain GP et arcs du trajet de la saison.
 // Réglages et couleurs : src/config/reglages.json (globe.marqueurs, globe.etiquettes, globe.arcs, couleurs.arcs…).
 import { globe } from "./scene.js";
-import { etat, ecouter, ouvrirCircuit, survolerManches } from "../etat.js";
+import { etat, ecouter, mancheReplay, ouvrirCircuit, survolerManches } from "../etat.js";
 import { mancheDuCircuit, mancheDeRound } from "../donnees.js";
 import { esc, pad } from "../lib/format.js";
 import { reglages, reduit } from "../lib/constantes.js";
@@ -55,7 +55,8 @@ export function lieuProche(evenement, rayon = R.aimant.rayon) {
   }
   return meilleur;
 }
-export const ouvrirLieu = l => ouvrirCircuit(mancheDuCircuit(etat.saison, l.id));
+/** Pendant le replay, un circuit qui reçoit deux courses (2020) ouvre celle de l'étape affichée. */
+export const ouvrirLieu = l => ouvrirCircuit(mancheReplay()?.id === l.id ? mancheReplay() : mancheDuCircuit(etat.saison, l.id));
 
 /* Étiquettes « face caméra », comme les habillages F1 : quand la planète tourne, le nom d'un circuit
    apparaît lorsqu'il passe en face de nous, puis s'efface. Au plus quelques noms à la fois, sans

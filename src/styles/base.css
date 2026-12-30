@@ -8,6 +8,8 @@ body {
   font-family: var(--f-aff); font-size: 15px; line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
+html { -webkit-tap-highlight-color: transparent; }
+button, a, select { touch-action: manipulation; }   /* pas de zoom ni d'attente au double appui */
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 :focus-visible { outline: 2px solid var(--rouge-vif); outline-offset: 2px; }
 .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
@@ -50,3 +52,6 @@ body.fiche-ouverte #scene { transform: translateX(-210px); }
 
 /* Texte de chaque page (scripts/pages.mjs) : pour les moteurs de recherche et les lecteurs d'écran ; le globe montre la même chose */
 .texte-page { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Titres et boutons : pas de texte surligné en bleu quand on clique ou glisse sur le globe */
+header.barre, #flash, #scene, #info-continent { user-select: none; }

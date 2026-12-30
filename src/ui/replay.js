@@ -2,7 +2,7 @@
    (barres qui montent, dépassements ▲▼, nouveau leader), carte du vainqueur, frise des manches (on s'y
    déplace en cliquant ou en glissant) et choix de la période à rejouer.
    La caméra et l'onde sur le circuit sont gérées par globe/scene.js et globe/marqueurs.js. */
-import { etat, ecouter, lancerReplay, pauseReplay, arreterReplay, allerEtape, choisirPeriode, survolerManches } from "../etat.js";
+import { etat, ecouter, mancheReplay, ouvrirCircuit, lancerReplay, pauseReplay, arreterReplay, allerEtape, choisirPeriode, survolerManches } from "../etat.js";
 import { mancheDeRound } from "../donnees.js";
 import { couleurEq, reduit, reglages } from "../lib/constantes.js";
 import { esc, pad, rejouer } from "../lib/format.js";
@@ -32,8 +32,10 @@ choixDe.onchange = () => { const de = Number(choixDe.value), a = etat.replay.a; 
 choixA.onchange = () => { const a = Number(choixA.value), de = etat.replay.de; choisirPeriode(de > a ? 0 : de, a); };
 boutonPause.onclick = pauseReplay;
 panneau.querySelector(".quitter").onclick = arreterReplay;
+// Fiche complète de la course affichée, sans quitter le replay : bouton « Détails » ou clic sur le tracé
+panneau.addEventListener("click", e => { if (e.target.closest(".details, .replay-piste")) ouvrirCircuit(mancheReplay()); });
 addEventListener("keydown", e => {
-  if (!etat.replay) return;
+  if (!etat.replay || e.defaultPrevented) return;   // déjà traité par la fiche ouverte
   if (e.key === "Escape") { e.preventDefault(); arreterReplay(); }
   if (e.target.closest?.("select, button")) return;   // touches déjà utilisées par l'élément choisi
   if (e.key === " ") { e.preventDefault(); pauseReplay(); }
@@ -81,14 +83,30 @@ function afficherPause() {
   boutonPause.textContent = fini ? "↻" : pause ? "▶" : "❚❚";
 }
 
+/** Pose chaque pilote à son rang ; ceux qui ne tiennent pas dans la hauteur disponible sont cachés. */
+function placerLignes() {
+  const rang = new Map(etat.saison.progression[etat.replay.index].pilotes.map(([code], i) => [code, i]));
+  ajusterLignes();
+  for (const [code, { el }] of lignes) {
+    const i = rang.get(code) ?? 99;
+    el.style.transform = `translateY(${Math.min(i, nbLignes) * R.hauteurLigne}px)`;
+    el.classList.toggle("hors", i >= nbLignes);
+  }
+}
+
+function tracer(m) {
+  boitePiste.innerHTML = htmlPiste(m);
+  animerPiste(boitePiste.querySelector(".piste"));
+}
+
 function etape() {
   const { index, de, a } = etat.replay, e = etat.saison.progression[index], m = mancheDe(e);
   // Comparaison avec la manche d'avant dans le calendrier, pas avec la dernière affichée : on peut arriver ici par la frise
   const avant = etat.saison.progression[index - 1]?.pilotes, rangAvant = new Map(avant?.map(([code], i) => [code, i]));
   const max = e.pilotes[0][1] || 1;
   const rang = new Map(e.pilotes.map(([code], i) => [code, i]));
-  ajusterLignes();
-  annoncer(esc(m.gpCourt), t("replay.annonce", { round: pad(m.round), total: etat.saison.manches.length }));
+  placerLignes();
+  if (!etat.circuitActif) annoncer(esc(m.gpCourt), t("replay.annonce", { round: pad(m.round), total: etat.saison.manches.length }));
   for (const [code, l] of lignes) {
     const i = rang.get(code) ?? 99, ligne = e.pilotes[i];
     const pts = ligne ? ligne[1] : l.pts;
@@ -100,8 +118,6 @@ function etape() {
     l.el.classList.toggle("tete", i === 0);
     // Le vainqueur de la manche s'allume tout de suite, sans attendre que les barres aient fini de bouger
     l.el.classList.toggle("vainqueur", code === m.vainqueur.code);
-    l.el.style.transform = `translateY(${Math.min(i, nbLignes) * R.hauteurLigne}px)`;
-    l.el.classList.toggle("hors", i >= nbLignes);
     l.el.querySelector(".pos").textContent = i < 99 ? pad(i + 1) : "";
     l.el.querySelector(".rail i").style.width = `${Math.max(1.5, pts / max * 100)}%`;
     if (ligne) l.el.style.setProperty("--eq", couleurEq(ligne[2]));   // transferts en cours de saison
@@ -121,10 +137,9 @@ function etape() {
   // Podium complet : P1 en grand (prénom + nom + écurie), P2 et P3 en dessous, chacun à sa couleur d'écurie
   const [, ...suivants] = v.podium;
   // Tracé du circuit en grand (même composant que la fiche : dessin puis secteurs S1/S2/S3)
-  boitePiste.innerHTML = htmlPiste(m);
-  animerPiste(boitePiste.querySelector(".piste"));
+  if (!etat.circuitActif) tracer(m);
   carte.innerHTML = `<span class="fond">${esc(v.code)}</span>
-    <small>R${pad(m.round)} · ${esc(m.ville)}</small><span class="lbl">${t("replay.vainqueur")}</span>
+    <small>R${pad(m.round)} · ${esc(m.ville)}</small><button class="details">${t("replay.details")}</button><span class="lbl">${t("replay.vainqueur")}</span>
     <b>${esc(v.prenom)} ${esc(v.nom)}</b><em>${esc(v.equipe)}</em>
     <ol class="podium-replay">${suivants.map((p, i) => `<li style="--eq:${couleurEq(p.eqId)}"><i>P${i + 2}</i>${esc(p.nom)}</li>`).join("")}</ol>
     ${m.sprint?.podium.length ? `<span class="sprint-replay" style="--eq:${couleurEq(m.sprint.podium[0].eqId)}">${t("replay.sprint", { nom: esc(m.sprint.podium[0].nom) })}</span>` : ""}
@@ -157,7 +172,7 @@ function finSaison() {
 }
 
 function fin() {
-  arreterPiste();
+  arreterPiste(boitePiste);
   const { de, a } = etat.replay;
   de === 0 && a === etat.saison.progression.length - 1 ? finSaison() : finPeriode();
   carte.classList.add("finale");
@@ -178,12 +193,20 @@ ecouter("replay", quoi => {
   if (quoi === "pause") afficherPause();
   if (quoi === "periode") afficherPeriode();
   if (quoi === "arret") {
-    arreterPiste();
+    arreterPiste(boitePiste);
     document.body.classList.remove("en-replay");
     panneau.hidden = true;
     survolerManches(etat.saison.manches, false);
   }
 });
+
+// Détails refermés : le résumé, caché pendant ce temps, est remis à jour (tracé de la course, lignes du classement)
+ecouter("circuit", c => {
+  if (!etat.replay || c) return;
+  tracer(mancheReplay());
+  placerLignes();
+});
+addEventListener("resize", () => { if (etat.replay) placerLignes(); });
 
 ecouter("saison", () => {
   bouton.hidden = !etat.saison.progression?.length;

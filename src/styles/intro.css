@@ -5,6 +5,9 @@
   clip-path: inset(0 0 0 0);
 }
 #intro.parti { clip-path: inset(0 0 100% 0); pointer-events: none; }
+/* Lien direct (scripts/pages.mjs) : pas d'intro ; les feux éteints n'apparaissent que si le chargement est long */
+.lien-direct #intro > div { animation: attente .3s 1.5s both; }
+@keyframes attente { from { opacity: 0; } }
 .feux { display: flex; gap: clamp(8px, 2.4vw, 22px); padding: 18px clamp(12px, 3vw, 26px); background: #050507; border-radius: 10px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 .feu { display: grid; gap: 10px; padding: 10px; background: #0d0d11; border-radius: 6px; }
 .feu i { width: clamp(30px, 7vw, 54px); aspect-ratio: 1; border-radius: 50%; background: #1d1d23; transition: background .08s, box-shadow .08s; }

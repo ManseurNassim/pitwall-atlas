@@ -37,7 +37,7 @@ npm run donnees
 
 Le site est fait pour **Vercel** (`vercel.json`) et se met à jour tout seul :
 
-1. chaque matin, une GitHub Action (`.github/workflows/mise-a-jour.yml`) récupère les derniers résultats ;
+1. toutes les 3 heures, une GitHub Action (`.github/workflows/mise-a-jour.yml`) récupère les derniers résultats ;
 2. s'il y a eu un Grand Prix, elle enregistre les nouvelles données dans le dépôt ;
 3. Vercel voit le changement et republie le site.
 
