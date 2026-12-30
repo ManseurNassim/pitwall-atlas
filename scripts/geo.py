@@ -3,6 +3,7 @@
 - pays et continent de chaque circuit ;
 - projection d'un tracé GeoJSON en chemin SVG pour la fiche."""
 import math
+from itertools import pairwise
 
 import shapely
 from shapely.geometry import MultiPolygon, Point, mapping, shape
@@ -67,11 +68,39 @@ def features_globe(pays, hotes):
     return sortie
 
 
-def trace_svg(coords):
-    """Projette lon/lat en plan local (équirectangulaire) et cadre le tracé dans le viewBox de la fiche."""
-    largeur, hauteur, marge = (CONFIG["trace"][k] for k in ("largeur", "hauteur", "marge"))
+def plan(coords):
+    """lon/lat → plan local (équirectangulaire), nord en haut (y positif)."""
     k = math.cos(math.radians(sum(c[1] for c in coords) / len(coords)))
-    pts = [(lon * k, -lat) for lon, lat in coords]
+    return [(lon * k, lat) for lon, lat in coords]
+
+
+def recaler(pts, depart, sens):
+    """Fait commencer un tracé fermé à la vraie ligne de départ (fraction du tour), dans le sens de la course."""
+    pts = pts[::sens]
+    if pts[0] != pts[-1]:
+        pts = [*pts, pts[0]]
+    reste = depart * sum(math.dist(a, b) for a, b in pairwise(pts))
+    for i, (a, b) in enumerate(pairwise(pts)):
+        long = math.dist(a, b)
+        if reste <= long and long:
+            ligne = (a[0] + (b[0] - a[0]) * reste / long, a[1] + (b[1] - a[1]) * reste / long)
+            return [ligne, *pts[i + 1:-1], *pts[:i + 1]]
+        reste -= long
+    return pts
+
+
+def trace_svg(coords, mesure=None):
+    """Tracé GeoJSON → chemin SVG ; `mesure` (data/secteurs.json) donne le départ et le sens."""
+    pts = plan(coords)
+    if mesure:
+        pts = recaler(pts, mesure["depart"], mesure["sens"])
+    return cadrer(pts)
+
+
+def cadrer(pts):
+    """Points d'un tracé (nord en haut) → chemin SVG centré dans le viewBox de la fiche."""
+    largeur, hauteur, marge = (CONFIG["trace"][k] for k in ("largeur", "hauteur", "marge"))
+    pts = [(x, -y) for x, y in pts]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     w, h = max(xs) - min(xs), max(ys) - min(ys)
     s = min((largeur - 2 * marge) / w, (hauteur - 2 * marge) / h)

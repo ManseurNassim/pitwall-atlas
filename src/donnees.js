@@ -5,7 +5,7 @@ import index from "./donnees/index.json";
 import nomsEn from "./donnees/noms.en.json";
 import { LANGUE } from "./lib/langue.js";
 // « @chargement » : fichiers à la demande sur le site, tout embarqué dans l'Artifact (voir vite.config.js)
-import { lireSaison, lireCourse } from "@chargement";
+import { lireSaison, lireCourse, lireResultats } from "@chargement";
 
 /** Noms propres à la langue (data/i18n) : remplacent ceux des données, écrites en français. */
 const noms = { en: nomsEn }[LANGUE];
@@ -56,4 +56,11 @@ export const manchesDuPays = (S, nom) => S.manches.filter(c => c.paysNE === nom)
 export const manchesDuContinent = (S, cont) => S.manches.filter(c => c.continent === cont);
 
 /** Positions tour par tour d'une manche (null si OpenF1 ne la couvre pas : avant 2023). */
-export const detailCourse = (S, manche) => S.detailsDispo.has(manche.round) ? lireCourse(S.annee, manche.round) : Promise.resolve(null);
+export async function detailCourse(S, manche) {
+  const course = S.detailsDispo.has(manche.round) ? await lireCourse(S.annee, manche.round) : null;
+  // Places écrites en une chaîne, un caractère par tour (scripts/courses.py → compacter) : « a » = 10, « - » = inconnue
+  return course && { ...course, pilotes: course.pilotes.map(p => ({ ...p, pos: [...p.pos].map(v => parseInt(v, 36) || null) })) };
+}
+
+/** Classement complet d'une course (tous les pilotes). */
+export const classementCourse = async (S, manche) => (await lireResultats(S.annee))[manche.round];

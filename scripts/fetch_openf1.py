@@ -8,14 +8,37 @@ Jamais bloquant : OpenF1 peut refuser les requêtes (séance en direct, limite) 
 """
 import datetime as dt
 
-from commun import ANNEE_COURANTE, CACHE_OPENF1, CONFIG, ecrire_json, http_json
+from commun import ANNEE_COURANTE, CACHE_API, CACHE_OPENF1, CONFIG, ecrire_json, http_json, lire_json
+from courses import incomplete, session_de
+from fetch_api import get
+from resultats import resultats
 
 API, PAUSE = CONFIG["api"]["openf1"], CONFIG["api"]["pauseOpenf1"]
 TYPES = ("laps", "position", "pit", "drivers")
 
 
+def completer():
+    """Course où OpenF1 a perdu des tours : places officielles à chaque tour, prises chez Jolpica (une quinzaine d'appels)."""
+    for annee in range(CONFIG["openf1Depuis"], ANNEE_COURANTE + 1):
+        officiels = resultats(annee)
+        for r in (lire_json(CACHE_API / f"calendrier_{annee}.json") or {"RaceTable": {"Races": []}})["RaceTable"]["Races"]:
+            manche, fichier = int(r["round"]), CACHE_API / f"tours_{annee}_{r['round']}.json"
+            cle = manche in officiels and not fichier.exists() and session_de(annee, r)
+            if not cle or not incomplete(cle, officiels[manche]):
+                continue
+            tours = get(f"{annee}/{manche}/laps.json")["RaceTable"]["Races"]
+            code, places = {x["id"]: x["code"] for x in officiels[manche]}, {}
+            for tour in (t for morceau in tours for t in morceau["Laps"]):
+                for x in tour["Timings"]:
+                    places.setdefault(code[x["driverId"]], {})[tour["number"]] = int(x["position"])
+            if places:
+                print(f"{annee} {r['raceName']} : tours complétés par Jolpica")
+                ecrire_json(fichier, places)
+
+
 def main():
     maintenant = dt.datetime.now(dt.timezone.utc).isoformat()
+    abandon = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=14)).isoformat()
     try:
         for annee in range(CONFIG["openf1Depuis"], ANNEE_COURANTE + 1):
             sessions = http_json(f"{API}/sessions?year={annee}&session_name=Race", PAUSE)
@@ -27,10 +50,14 @@ def main():
                 print(f"{annee} {s['location']} ({cle})")
                 for t in TYPES:
                     if not (CACHE_OPENF1 / f"{cle}_{t}.json").exists():
-                        ecrire_json(CACHE_OPENF1 / f"{cle}_{t}.json", http_json(f"{API}/{t}?session_key={cle}", PAUSE))
+                        donnees = http_json(f"{API}/{t}?session_key={cle}", PAUSE)
+                        # Réponse vide juste après la course : pas encore publiée, on redemandera (vide pour de bon = course annulée)
+                        if donnees or s["date_end"] < abandon:
+                            ecrire_json(CACHE_OPENF1 / f"{cle}_{t}.json", donnees)
     except RuntimeError as e:
         print(f"⚠ OpenF1 indisponible pour l'instant ({e}) : repris au prochain passage")
         return
+    completer()
     print("ok")
 
 

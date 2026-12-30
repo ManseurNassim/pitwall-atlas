@@ -32,6 +32,8 @@ def ecrire_json(chemin, obj, compact=True):
 CONFIG = lire_json(DATA / "config.json")
 TRADUCTIONS = lire_json(DATA / "i18n" / f"{CONFIG['langue']}.json")
 ANNEE_COURANTE = dt.date.today().year
+# Un résultat peut être corrigé après la dernière course : la saison finie reste suivie quelques semaines
+SAISON_SUIVIE = (dt.date.today() - dt.timedelta(days=CONFIG["saisons"]["suiviApresFin"])).year
 SAISONS = range(CONFIG["saisons"]["de"], (CONFIG["saisons"]["a"] or ANNEE_COURANTE) + 1)
 
 

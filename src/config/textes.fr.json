@@ -68,8 +68,11 @@
     "Oceania": "Océanie", "Africa": "Afrique"
   },
   "fiche": {
+    "retourReplay": "Retour au replay",
     "fermer": "Fermer la fiche",
     "manche": "Manche {n}",
+    "precedente": "Course précédente : {gp}",
+    "suivante": "Course suivante : {gp}",
     "longueur": "Longueur", "tours": "Tours", "distance": "Distance", "virages": "Virages", "premierGP": "1er GP", "editions": "Éditions",
     "km": "km",
     "resultat": "Résultat {annee}",
@@ -99,13 +102,23 @@
     "podiumSprint": "Sprint"
   },
   "piste": { "aria": "Tracé du circuit {nom}", "s1": "S1", "s2": "S2", "s3": "S3" },
+  "classement": {
+    "voir": "Tout voir",
+    "masquer": "Réduire",
+    "tours": { "one": "+{n} tour", "other": "+{n} tours" },
+    "abandon": "abandon",
+    "forfait": "forfait",
+    "disqualifie": "disqualifié"
+  },
   "graphique": {
     "aria": "Positions des pilotes à chaque tour",
     "survol": "Survolez un pilote",
+    "toucher": "Touchez un pilote",
     "arret": "arrêt aux stands",
     "abandon": "abandon",
     "resume": "<b>{code}</b> · départ P{depart} → {fin}",
     "arrivee": "arrivée P{place}",
+    "disqualifie": "disqualifié",
     "abandonTour": "abandon au tour {tour}",
     "arrets": { "one": "{n} arrêt (T{tours})", "other": "{n} arrêts (T{tours})" },
     "entreArrets": ", T",
@@ -114,10 +127,12 @@
   "consentement": {
     "texte": "Ce site utilise Google Analytics pour compter les visites (cookies de mesure d'audience).",
     "accepter": "Accepter",
-    "refuser": "Refuser"
+    "refuser": "Refuser",
+    "modifier": "Gérer les cookies"
   },
   "replay": {
     "bouton": "▶ Replay",
+    "details": "Détails",
     "precedente": "Course précédente",
     "suivante": "Course suivante",
     "choisir": "Choisir la course",

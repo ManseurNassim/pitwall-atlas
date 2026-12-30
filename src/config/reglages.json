@@ -190,6 +190,7 @@
   },
   "replay": {
     "dureeEtape": 4600,
+    "dureeReprise": 1500,
     "hauteurLigne": 32,
     "lignesMin": 4,
     "lignesMax": 10,
@@ -212,6 +213,7 @@
     "haut": 10,
     "bas": 24,
     "graduation": 10,
-    "rayonArret": 3.6
+    "rayonArret": 3.6,
+    "mobile": { "largeur": 345, "hauteur": 400 }
   }
 }

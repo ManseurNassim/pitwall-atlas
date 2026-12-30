@@ -68,8 +68,11 @@
     "Oceania": "Oceania", "Africa": "Africa"
   },
   "fiche": {
+    "retourReplay": "Back to the replay",
     "fermer": "Close circuit details",
     "manche": "Round {n}",
+    "precedente": "Previous race: {gp}",
+    "suivante": "Next race: {gp}",
     "longueur": "Length", "tours": "Laps", "distance": "Distance", "virages": "Corners", "premierGP": "First GP", "editions": "Races held",
     "km": "km",
     "resultat": "{annee} result",
@@ -99,13 +102,23 @@
     "podiumSprint": "Sprint"
   },
   "piste": { "aria": "Track map of {nom}", "s1": "S1", "s2": "S2", "s3": "S3" },
+  "classement": {
+    "voir": "See all",
+    "masquer": "Collapse",
+    "tours": { "one": "+{n} lap", "other": "+{n} laps" },
+    "abandon": "retired",
+    "forfait": "did not start",
+    "disqualifie": "disqualified"
+  },
   "graphique": {
     "aria": "Driver positions on each lap",
     "survol": "Hover over a driver",
+    "toucher": "Tap a driver",
     "arret": "pit stop",
     "abandon": "retired",
     "resume": "<b>{code}</b> · started P{depart} → {fin}",
     "arrivee": "finished P{place}",
+    "disqualifie": "disqualified",
     "abandonTour": "retired on lap {tour}",
     "arrets": { "one": "{n} stop (L{tours})", "other": "{n} stops (L{tours})" },
     "entreArrets": ", L",
@@ -114,10 +127,12 @@
   "consentement": {
     "texte": "This site uses Google Analytics to count visits (audience measurement cookies).",
     "accepter": "Accept",
-    "refuser": "Decline"
+    "refuser": "Decline",
+    "modifier": "Manage cookies"
   },
   "replay": {
     "bouton": "▶ Replay",
+    "details": "Details",
     "precedente": "Previous race",
     "suivante": "Next race",
     "choisir": "Choose a race",

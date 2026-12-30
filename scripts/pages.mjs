@@ -55,7 +55,7 @@ function pagesDe(langue) {
       .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(titre)}</title>`)
       .replace(/<meta name="description"[^>]*>/, () => meta("description", description, "name"))
       .replace("</head>", () => `  ${tete}\n</head>`)
-      .replace("<body>", () => `<body>\n  <main class="texte-page"><h1>${esc(h1)}</h1><p>${esc(description)}</p>${contenu}${navigation}</main>`);
+      .replace("<body>", () => `<body${chemin === "/" ? "" : ' class="lien-direct"'}>\n  <main class="texte-page"><h1>${esc(h1)}</h1><p>${esc(description)}</p>${contenu}${navigation}</main>`);
     ecrire(join(BASE, chemin, "index.html"), html);
     adresses.push(url);
   }

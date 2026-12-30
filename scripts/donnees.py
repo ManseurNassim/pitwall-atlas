@@ -12,11 +12,13 @@ Usage : python scripts/donnees.py   (ou npm run donnees, qui télécharge d'abor
 from collections import Counter
 
 from commun import CONFIG, DATA, SAISONS, SORTIE, TRADUCTIONS, ecrire_json, lire_json
-from courses import lire, progression, tour_par_tour
-from geo import charger_pays, features_globe, pays_du_point, trace_svg
+from courses import compacter, deplier, finir, lire, tour_par_tour
+from geo import cadrer, charger_pays, features_globe, pays_du_point, trace_svg
+from resultats import classement_court, code_pilote, progression, resultats
 
 META = {k: v for k, v in lire_json(DATA / "circuits_meta.json").items() if not k.startswith("_")}
 TRACES = {f["properties"]["id"]: f["geometry"]["coordinates"] for f in lire_json(DATA / "f1-circuits.geojson")["features"]}
+SECTEURS = lire_json(DATA / "secteurs.json", {})   # mesurés par secteurs.py
 GP = TRADUCTIONS["gp"]
 non_traduits = set()
 gp_api = {}   # nom affiché → nom de l'API (sert aux autres langues)
@@ -36,20 +38,16 @@ def nom_court(gp):
 
 
 def pilote(d):
-    return {"nom": d["familyName"], "prenom": d["givenName"], "code": d.get("code") or d["familyName"][:3].upper()}
+    return {"nom": d["familyName"], "prenom": d["givenName"], "code": code_pilote(d)}
 
 
-def podium_court(resultats):
+def podium_court(lignes):
     """Les 3 premiers d'une course : code, nom, écurie."""
-    return [{"code": pilote(x["Driver"])["code"], "nom": x["Driver"]["familyName"], "eqId": x["Constructor"]["constructorId"]}
-            for x in resultats[:3]]
+    return [{k: x[k] for k in ("code", "nom", "eqId")} for x in lignes[:3]]
 
 
-def podium_de(pod):
-    p1 = pod[1]
-    return {**pilote(p1["Driver"]), "equipe": p1["Constructor"]["name"], "eqId": p1["Constructor"]["constructorId"],
-            "grille": int(p1["grid"]),
-            "podium": podium_court([pod[k] for k in (1, 2, 3) if k in pod])}
+def vainqueur(lignes):
+    return {**{k: lignes[0][k] for k in ("nom", "prenom", "code", "equipe", "eqId", "grille")}, "podium": podium_court(lignes)}
 
 
 def dernier_classement(nom, cle):
@@ -62,30 +60,41 @@ def saison(annee, lieux):
     cal = lire(f"calendrier_{annee}")
     if not cal:
         return None
-    podiums = {}
-    for p in (1, 2, 3):
-        for r in (lire(f"podium_{annee}_{p}") or {"RaceTable": {"Races": []}})["RaceTable"]["Races"]:
-            podiums.setdefault(r["round"], {})[p] = r["Results"][0]
-    sprints = {r["round"]: r["SprintResults"] for r in (lire(f"sprints_{annee}") or {"RaceTable": {"Races": []}})["RaceTable"]["Races"]}
+    officiels, sprints = resultats(annee), resultats(annee, "sprints")
     courses = []
     for r in cal["RaceTable"]["Races"]:
         cid = r["Circuit"]["circuitId"]
         lieux[cid] = r["Circuit"]["Location"]
         gp = nom_gp(r["raceName"], META[cid]["gp"])
         gp_api[gp] = r["raceName"]
-        pod = podiums.get(r["round"], {})
-        courses.append({"round": int(r["round"]), "id": cid, "date": r["date"], "heure": r.get("time"),
-                        "gp": gp, "gpCourt": nom_court(gp), "vainqueur": podium_de(pod) if 1 in pod else None,
+        manche = int(r["round"])
+        arrivee = officiels.get(manche)
+        courses.append({"round": manche, "id": cid, "date": r["date"], "heure": r.get("time"),
+                        "gp": gp, "gpCourt": nom_court(gp), "vainqueur": vainqueur(arrivee) if arrivee else None,
+                        # Ce qui était différent ce jour-là remplace la fiche du circuit : tracé d'époque, tours vraiment courus
+                        **variante(annee, manche, cid), **({"tours": arrivee[0]["tours"]} if arrivee else {}),
                         # week-end sprint (annoncé par le calendrier) : podium du sprint, vide tant qu'il n'est pas couru
-                        "sprint": {"podium": podium_court(sprints.get(r["round"], []))}
-                        if "Sprint" in r or r["round"] in sprints else None})
+                        "sprint": {"podium": podium_court(sprints.get(manche, []))}
+                        if "Sprint" in r or manche in sprints else None})
     pilotes = [{"pos": int(x["position"]), **pilote(x["Driver"]), "pts": float(x["points"]), "v": int(x["wins"]),
                 "equipe": x["Constructors"][-1]["name"], "eqId": x["Constructors"][-1]["constructorId"]}
                for x in dernier_classement(f"pilotes_{annee}", "DriverStandings")]
     constructeurs = [{"pos": int(x["position"]), "nom": x["Constructor"]["name"], "id": x["Constructor"]["constructorId"],
                       "pts": float(x["points"]), "v": int(x["wins"])}
                      for x in dernier_classement(f"constructeurs_{annee}", "ConstructorStandings")]
-    return {"courses": courses, "pilotes": pilotes, "constructeurs": constructeurs, "progression": progression(annee, courses)}
+    # Le classement général est publié un peu après le résultat : le replay attend la même manche que lui
+    publie = (lire(f"pilotes_{annee}") or {}).get("StandingsTable", {}).get("StandingsLists") or [{"round": 0}]
+    return {"courses": courses, "pilotes": pilotes, "constructeurs": constructeurs,
+            "progression": progression(annee, int(publie[-1]["round"]))}
+
+
+def variante(annee, manche, cid):
+    """Fiche d'une course courue sur un tracé différent de l'actuel ({} le plus souvent)."""
+    v = next((v for v in META[cid].get("variantes", []) if f"{annee}-{manche}" in v["courses"]), None)
+    mesure = v and SECTEURS.get(f"{cid}@{v['courses'][-1]}")
+    if not mesure:
+        return {}
+    return {"km": v["km"], "virages": v["virages"], "svg": cadrer(mesure["points"][::3]), "secteurs": mesure["secteurs"]}
 
 
 def circuit(cid, loc):
@@ -97,8 +106,9 @@ def circuit(cid, loc):
     pilotes = Counter(f"{h['prenom']} {h['nom']}" for h in hist)
     equipes = Counter(h["equipe"] for h in hist)
     id_equipe = {h["equipe"]: h["eqId"] for h in hist}
-    return {"id": cid, **META[cid], "lat": float(loc["lat"]), "lng": float(loc["long"]),
-            "svg": trace_svg(TRACES[META[cid]["geo"]]), "historique": hist,
+    return {"id": cid, **{k: v for k, v in META[cid].items() if k != "variantes"}, "lat": float(loc["lat"]), "lng": float(loc["long"]),
+            "svg": trace_svg(TRACES[META[cid]["geo"]], SECTEURS.get(cid)),
+            "secteurs": SECTEURS.get(cid, {}).get("secteurs"), "historique": hist,
             "stats": {"editions": len(hist), "premiere": min((h["annee"] for h in hist), default=None),
                       "topPilotes": [{"nom": n, "v": v} for n, v in pilotes.most_common(CONFIG["stats"]["topPilotes"])],
                       "topEquipes": [{"nom": n, "id": id_equipe[n], "v": v} for n, v in equipes.most_common(CONFIG["stats"]["topEquipes"])],
@@ -114,13 +124,24 @@ def noms_langue(trad):
     return {"gp": {gp: [api, court(api)] for gp, api in gp_api.items()}, "circuits": trad["circuits"]}
 
 
+def details_courses(annee, courses):
+    """Graphiques tour par tour. Une course déjà publiée le reste, même si le cache OpenF1 (non versionné) est perdu."""
+    officiels = resultats(annee)
+    details = tour_par_tour(annee, courses, officiels)
+    for c in courses:
+        publie = c["vainqueur"] and c["round"] not in details and lire_json(SORTIE / "courses" / f"{annee}-{c['round']}.json")
+        if publie:
+            details[c["round"]] = deplier(publie)
+    return {r: finir(d, officiels[r]) for r, d in details.items()}
+
+
 def main():
     saisons, lieux, details = {}, {}, {}
     for annee in SAISONS:
         s = saison(annee, lieux)
         if s and s["courses"]:   # calendrier pas encore publié (début janvier) : la saison attend, le site reste sur la précédente
             saisons[str(annee)] = s
-            details[str(annee)] = tour_par_tour(annee, s["courses"])
+            details[str(annee)] = details_courses(annee, s["courses"])
 
     circuits = {cid: circuit(cid, loc) for cid, loc in lieux.items()}
     pays = charger_pays()
@@ -143,10 +164,11 @@ def main():
     ecrire_json(SORTIE / "index.json", {"maj": dernier_gp, "saisons": sorted(saisons), "enCours": en_cours,
                                          "hotes": sorted(hotes), "continents": sorted({c["continent"] for c in circuits.values()})})
     for annee, contenu in saisons.items():
+        ecrire_json(SORTIE / "resultats" / f"{annee}.json", {r: classement_court(x) for r, x in resultats(annee).items()})
         contenu["detailsDispo"] = sorted(details[annee])   # manches qui ont un graphique tour par tour
         ecrire_json(SORTIE / "saisons" / f"{annee}.json", contenu)
         for rnd, det in details[annee].items():
-            ecrire_json(SORTIE / "courses" / f"{annee}-{rnd}.json", det)
+            ecrire_json(SORTIE / "courses" / f"{annee}-{rnd}.json", compacter(det))
 
     if non_traduits:
         print("⚠ noms de GP à traduire dans data/i18n :", sorted(non_traduits))

@@ -3,12 +3,14 @@
  "langue": "fr",
  "saisons": {
   "de": 2020,
-  "a": null
+  "a": null,
+  "suiviApresFin": 60
  },
  "openf1Depuis": 2023,
  "api": {
   "jolpica": "https://api.jolpi.ca/ergast/f1",
   "openf1": "https://api.openf1.org/v1",
+  "archiveGps": "https://raw.githubusercontent.com/TracingInsights",
   "pauseJolpica": 0.4,
   "pauseOpenf1": 2.2,
   "essais": 6

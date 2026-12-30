@@ -1,5 +1,5 @@
 {
- "_note": "Clé = circuitId de l'API Jolpica/Ergast. Le calendrier, les dates et les vainqueurs viennent de l'API (fetch_api.py) ; ici seulement ce que l'API ne fournit pas : tracé GeoJSON, noms FR, fiche technique, anecdote.",
+ "_note": "Clé = circuitId de l'API Jolpica/Ergast. Le calendrier, les dates et les vainqueurs viennent de l'API (fetch_api.py) ; ici seulement ce que l'API ne fournit pas : tracé GeoJSON, noms FR, fiche technique, anecdote. « variantes » : tracé différent à l'époque (courses « saison-manche » concernées) ; repere = manche de la même saison courue sur le tracé actuel.",
  "albert_park": {
   "geo": "au-1953",
   "gp": "Grand Prix d'Australie",
@@ -82,7 +82,24 @@
   "tours": 66,
   "virages": 14,
   "fait": "Circuit d'essais de référence : les équipes le connaissent par cœur.",
-  "code": "ESP"
+  "code": "ESP",
+  "variantes": [
+   {
+    "courses": [
+     "2020-6"
+    ],
+    "km": 4.655,
+    "virages": 16
+   },
+   {
+    "courses": [
+     "2021-4",
+     "2022-6"
+    ],
+    "km": 4.675,
+    "virages": 16
+   }
+  ]
  },
  "red_bull_ring": {
   "geo": "at-1969",
@@ -202,7 +219,16 @@
   "tours": 62,
   "virages": 19,
   "fait": "Première course de nuit de l'histoire de la F1, en 2008.",
-  "code": "SGP"
+  "code": "SGP",
+  "variantes": [
+   {
+    "courses": [
+     "2022-17"
+    ],
+    "km": 5.063,
+    "virages": 23
+   }
+  ]
  },
  "americas": {
   "geo": "us-2012",
@@ -274,7 +300,16 @@
   "tours": 58,
   "virages": 16,
   "fait": "Finale de saison au crépuscule ; la piste passe sous l'hôtel W.",
-  "code": "UAE"
+  "code": "UAE",
+  "variantes": [
+   {
+    "courses": [
+     "2020-17"
+    ],
+    "km": 5.554,
+    "virages": 21
+   }
+  ]
  },
  "bahrain": {
   "geo": "bh-2002",
@@ -286,7 +321,17 @@
   "tours": 57,
   "virages": 15,
   "fait": "Course de nuit sous projecteurs depuis 2014, en plein désert. En 2020, le GP de Sakhir y a utilisé la boucle extérieure, bouclée en moins d'une minute.",
-  "code": "BHR"
+  "code": "BHR",
+  "variantes": [
+   {
+    "courses": [
+     "2020-16"
+    ],
+    "km": 3.543,
+    "virages": 11,
+    "repere": "15"
+   }
+  ]
  },
  "jeddah": {
   "geo": "sa-2021",
