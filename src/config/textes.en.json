@@ -124,11 +124,8 @@
     "entreArrets": ", L",
     "aucunArret": "no stops"
   },
-  "consentement": {
-    "texte": "This site uses Google Analytics to count visits (audience measurement cookies).",
-    "accepter": "Accept",
-    "refuser": "Decline",
-    "modifier": "Manage cookies"
+  "mesure": {
+    "info": "Visits are counted anonymously, without cookies."
   },
   "replay": {
     "bouton": "▶ Replay",

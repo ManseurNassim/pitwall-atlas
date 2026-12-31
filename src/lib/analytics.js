@@ -1,65 +1,35 @@
-/* Google Analytics (GA4), seulement avec l'accord du visiteur (règles CNIL : cookies de mesure = consentement).
-   - identifiant : src/config/reglages.json → analytics.idMesure (vide = désactivé) ;
-   - jamais dans l'Artifact (son navigateur bloque les scripts externes) ;
-   - bandeau « Accepter / Refuser » au premier passage, choix gardé dans le navigateur ;
-   - événements suivis : saison choisie, circuit ouvert, replay lancé. */
+/* Mesure d'audience Vercel, sans cookie : aucun bandeau à afficher, toutes les visites sont comptées.
+   - script : src/config/reglages.json → analytics.script (vide = désactivé), servi par Vercel une fois
+     « Analytics » activé dans le projet ; site publié seulement, jamais dans l'Artifact ni en local ;
+   - chaque saison et chaque circuit a son adresse : Vercel les compte seul quand l'adresse change ;
+   - le replay ne change que la fin de l'adresse (#replay), que Vercel ignore : compté comme une page /2024/replay/
+     (l'offre gratuite n'a pas d'événements personnalisés). */
 import { ecouter, etat } from "../etat.js";
 import { reglages } from "./constantes.js";
-import { t } from "./i18n.js";
+import { ARTIFACT, LANGUE, racine } from "./langue.js";
 
-const ID = reglages.analytics?.idMesure;
-const CLE_CHOIX = "f1atlas-consentement";
-/** Mesure d'audience possible ici : le lien « Gérer les cookies » n'a de sens que dans ce cas. */
-export const actif = !!ID && import.meta.env.MODE !== "artifact";
-let charge = false;
+const SCRIPT = reglages.analytics?.script;
+export const actif = !!SCRIPT && import.meta.env.PROD && !ARTIFACT;
 
-const lireChoix = () => { try { return localStorage.getItem(CLE_CHOIX); } catch { return null; } };
-const ecrireChoix = v => { try { localStorage.setItem(CLE_CHOIX, v); } catch { /* navigation privée */ } };
-
-function charger() {
-  window[`ga-disable-${ID}`] = false;
-  if (charge) return;
-  charge = true;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () { window.dataLayer.push(arguments); };
-  window.gtag("js", new Date());
-  window.gtag("config", ID);
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
-  document.head.append(s);
-}
-
-/** Envoie un événement (sans effet si Analytics n'est pas chargé). */
-const evenement = (nom, params) => { if (charge) window.gtag("event", nom, params); };
-
-/** Accord retiré : plus aucun envoi, cookies de mesure effacés. */
-function arreter() {
-  window[`ga-disable-${ID}`] = true;
-  const domaines = location.hostname.split(".").map((_, i, d) => d.slice(i).join("."));
-  for (const c of document.cookie.split("; ").map(x => x.split("=")[0]).filter(n => n.startsWith("_ga")))
-    for (const d of ["", ...domaines.map(x => `;domain=${x}`)]) document.cookie = `${c}=;max-age=0;path=/${d}`;
-}
-
-/** Demande (ou redemande) le choix du visiteur. */
-export function bandeau() {
-  if (document.querySelector(".consentement")) return;
-  const el = document.createElement("div");
-  el.className = "consentement";
-  el.innerHTML = `<p>${t("consentement.texte")}</p>
-    <button class="refuser">${t("consentement.refuser")}</button><button class="accepter">${t("consentement.accepter")}</button>`;
-  const choisir = v => { ecrireChoix(v); el.remove(); if (v === "oui") charger(); else arreter(); };
-  el.querySelector(".accepter").onclick = () => choisir("oui");
-  el.querySelector(".refuser").onclick = () => choisir("non");
-  document.body.append(el);
+let derniere;
+/** Adresse à compter ; null = déjà comptée (le lancement d'un replay passe par ici deux fois). */
+function adresseComptee(evenement) {
+  const url = new URL(evenement.url);
+  url.hash = "";
+  if (etat.replay && !etat.circuitActif) url.pathname = `${racine(LANGUE)}${etat.saison.annee}/replay/`;
+  if (url.href === derniere) return null;
+  derniere = url.href;
+  return { ...evenement, url: url.href };
 }
 
 if (actif) {
-  const choix = lireChoix();
-  if (choix === "oui") charger();
-  else if (choix !== "non") bandeau();
+  // File d'attente officielle : les appels faits avant l'arrivée du script sont rejoués ensuite
+  window.va = (...appel) => (window.vaq = window.vaq || []).push(appel);
+  window.va("beforeSend", adresseComptee);
+  const s = document.createElement("script");
+  s.defer = true;
+  s.src = SCRIPT;
+  document.head.append(s);
 
-  ecouter("saison", ({ premiere }) => { if (!premiere) evenement("choisir_saison", { saison: etat.saison.annee }); });
-  ecouter("circuit", c => { if (c) evenement("ouvrir_circuit", { circuit: c.id, saison: etat.saison.annee }); });
-  ecouter("replay", quoi => { if (quoi === "debut") evenement("lancer_replay", { saison: etat.saison.annee }); });
+  ecouter("replay", quoi => { if (quoi === "debut") window.va("pageview", {}); });
 }

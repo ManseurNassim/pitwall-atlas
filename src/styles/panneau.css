@@ -21,7 +21,7 @@ aside.saison {
   padding: 8px 10px; border-radius: 4px; text-align: left; position: relative;
   transition: background .2s, opacity .4s;
 }
-.liste .cookies { display: block; margin: 8px auto; padding: 6px 10px; font-size: 11px; color: var(--texte-3); text-decoration: underline; text-underline-offset: 3px; }
+.liste .mesure { margin: 8px 0; padding: 6px 10px; font-size: 11px; text-align: center; color: var(--texte-3); }
 .course:hover, .course.survol { background: var(--carbone-3); }
 .course.actif { background: var(--texte); color: var(--carbone); }
 .course.actif .meta, .course.actif .rd { color: #4a4a55; }

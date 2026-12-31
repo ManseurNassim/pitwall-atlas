@@ -1,4 +1,4 @@
-/* Polices servies par le site : aucun appel à Google avant (ni après) le choix du visiteur sur les cookies.
+/* Polices servies par le site : aucun appel à Google.
    woff2 seulement : lu par tous les navigateurs capables d'afficher le globe, deux fois plus léger dans l'Artifact. */
 @font-face { font-family: "Titillium Web"; font-weight: 400; font-style: normal; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Titillium Web"; font-weight: 600; font-style: normal; font-display: swap; src: url("@fontsource/titillium-web/files/titillium-web-latin-600-normal.woff2") format("woff2"); }

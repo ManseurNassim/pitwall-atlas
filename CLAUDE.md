@@ -40,7 +40,7 @@ src/globe/             scene.js (globe, caméra, vol()) · pays.js (hexagones, s
 src/ui/                entete · panneau · fiche · piste (tracé animé) · graphique-course · replay · decor (ciel, intro, annoncer())
 src/lib/               i18n.js (t, traduirePage, dateCourte, nombre via Intl) · format.js (esc, pad, decompte, rejouer)
                        adresse.js (barre d'adresse et titre de la page ↔ écran affiché)
-                       analytics.js (Google Analytics après consentement, site seulement, id dans reglages.json → analytics.idMesure)
+                       analytics.js (Vercel Analytics, sans cookie ni bandeau, site publié seulement ; replay compté comme une page /2024/replay/)
                        constantes.js (couleurEq, CONTINENTS, reglages, reduit, mobile, chaqueSeconde)
 src/styles/            tokens.css (couleurs, polices de l'interface) + un .css par zone
 ```

@@ -9,7 +9,7 @@
     "adresse": "https://f1atlas.nassimmanseur.fr"
   },
   "analytics": {
-    "idMesure": "G-9GZ1Z0B620"
+    "script": "/_vercel/insights/script.js"
   },
   "mobileMax": 820,
   "globe": {

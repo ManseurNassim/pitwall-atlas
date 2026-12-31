@@ -4,7 +4,7 @@ import { mancheParCle, manchesDuContinent } from "../donnees.js";
 import { couleurEq } from "../lib/constantes.js";
 import { esc, pad } from "../lib/format.js";
 import { t, dateCourte, nombre } from "../lib/i18n.js";
-import { actif as mesureActive, bandeau } from "../lib/analytics.js";
+import { actif as mesureActive } from "../lib/analytics.js";
 
 const liste = document.getElementById("liste");
 const info = document.getElementById("info-continent");
@@ -44,7 +44,7 @@ function rendre() {
   });
   if (onglet === "calendrier") rendreCalendrier();
   else rendreClassement(onglet === "pilotes" ? etat.saison.pilotes : etat.saison.constructeurs, onglet === "pilotes");
-  if (mesureActive) liste.insertAdjacentHTML("beforeend", `<button class="cookies">${t("consentement.modifier")}</button>`);
+  if (mesureActive) liste.insertAdjacentHTML("beforeend", `<p class="mesure">${t("mesure.info")}</p>`);
 }
 
 /** Ligne active = manche dont la fiche est ouverte. */
@@ -73,7 +73,7 @@ document.querySelector(".onglets").addEventListener("keydown", e => {
   suivant.click(); suivant.focus();
 });
 const ligneManche = e => { const b = e.target.closest(".course"); return b && mancheParCle(etat.saison, b.dataset.cle); };
-liste.addEventListener("click", e => (e.target.closest(".cookies") ? bandeau() : ouvrirCircuit(ligneManche(e))));
+liste.addEventListener("click", e => ouvrirCircuit(ligneManche(e)));
 liste.addEventListener("mouseover", e => { const m = ligneManche(e); if (m) survolerManches([m], true); });
 liste.addEventListener("mouseout", e => { const m = ligneManche(e); if (m) survolerManches([m], false); });
 document.getElementById("vue-globale").onclick = vueGlobale;
